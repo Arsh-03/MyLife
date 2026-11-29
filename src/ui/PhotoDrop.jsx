@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useContext } from 'react';
+import { CropperContext } from './ImageCropper';
 
 /*
   Drop a pile of photos and they find their own place: each photo's
@@ -61,21 +62,29 @@ const EMPTY = { src: null, title: '', caption: '' };
 
 /** The drop zone at the top of "Chapters & photos". */
 export function PhotoDrop({ story, setStory, upload, token }) {
+  const cropFiles = useContext(CropperContext);
   const [over, setOver] = useState(false);
   const [busy, setBusy] = useState('');
   const [report, setReport] = useState(null);
 
   const take = async (files) => {
-    const imgs = [...files].filter((f) => /^image\//.test(f.type) || /\.(jpe?g|png|webp)$/i.test(f.name));
-    if (!imgs.length) return;
+    const rawImgs = [...files].filter((f) => /^image\//.test(f.type) || /\.(jpe?g|png|webp)$/i.test(f.name));
+    if (!rawImgs.length) return;
+    let imgs = rawImgs;
+    if (cropFiles) {
+      const cropped = await cropFiles(rawImgs);
+      if (!cropped || !cropped.length) return; // user cancelled
+      imgs = cropped;
+    }
     const placed = [];
     const undated = [];
     const outside = [];
     let years = story.years.map((y) => ({ ...y, photos: Array.from({ length: 12 }, (_, k) => y.photos[k] || EMPTY) }));
     for (let i = 0; i < imgs.length; i++) {
       const f = imgs[i];
+      const orig = rawImgs[i] || f;
       setBusy(`Reading and uploading ${i + 1} of ${imgs.length}…`);
-      const when = (await dateTaken(f).catch(() => null)) || null;
+      const when = (await dateTaken(orig).catch(() => null)) || (await dateTaken(f).catch(() => null)) || null;
       if (!when) {
         undated.push(f.name);
         continue;

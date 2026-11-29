@@ -895,3 +895,113 @@ body {
 .print img, .deck-stack img, .lb-card img {
   pointer-events: none; -webkit-user-drag: none; user-select: none; -webkit-touch-callout: none;
 }
+
+/* 1:1 Image Cropper Modal */
+.crop-modal-backdrop {
+  position: fixed; inset: 0; z-index: 1000;
+  background: rgba(6, 4, 10, 0.88); backdrop-filter: blur(14px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+}
+.crop-modal-card {
+  background: #17131e; border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 18px; box-shadow: 0 16px 50px rgba(0, 0, 0, 0.7);
+  max-width: 440px; width: 100%; display: flex; flex-direction: column;
+  gap: 16px; padding: 20px;
+}
+.crop-modal-head {
+  display: flex; justify-content: space-between; align-items: flex-start;
+}
+.crop-modal-head h3 {
+  margin: 0; font: italic 500 22px var(--serif); color: var(--ink);
+}
+.crop-modal-sub {
+  margin: 4px 0 0; font: 500 12px var(--mono); color: var(--ink-faint); letter-spacing: 0.05em;
+}
+.crop-close-btn {
+  background: none; border: 0; color: var(--ink-faint); cursor: pointer;
+  font-size: 18px; padding: 4px; line-height: 1; transition: color 0.2s;
+}
+.crop-close-btn:hover { color: var(--ink); }
+
+.crop-viewport {
+  position: relative; margin: 0 auto;
+  overflow: hidden; border-radius: 12px;
+  background: #09070d; cursor: grab; user-select: none; touch-action: none;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), inset 0 0 0 2px rgba(255, 255, 255, 0.25);
+}
+.crop-viewport:active { cursor: grabbing; }
+
+.crop-image {
+  position: absolute; top: 0; left: 0;
+  max-width: none; max-height: none;
+  pointer-events: none; user-select: none;
+  will-change: transform;
+}
+
+/* Rule of Thirds Grid */
+.crop-grid-overlay {
+  position: absolute; inset: 0; pointer-events: none;
+}
+.crop-grid-line {
+  position: absolute; background: rgba(255, 255, 255, 0.22);
+}
+.crop-grid-line.v1 { top: 0; bottom: 0; left: 33.333%; width: 1px; }
+.crop-grid-line.v2 { top: 0; bottom: 0; left: 66.666%; width: 1px; }
+.crop-grid-line.h1 { left: 0; right: 0; top: 33.333%; height: 1px; }
+.crop-grid-line.h2 { left: 0; right: 0; top: 66.666%; height: 1px; }
+
+/* Corner frame brackets */
+.crop-corner {
+  position: absolute; width: 16px; height: 16px;
+  border-color: #ff9a60; border-style: solid; pointer-events: none;
+}
+.crop-corner.tl { top: 8px; left: 8px; border-width: 2px 0 0 2px; }
+.crop-corner.tr { top: 8px; right: 8px; border-width: 2px 2px 0 0; }
+.crop-corner.bl { bottom: 8px; left: 8px; border-width: 0 0 2px 2px; }
+.crop-corner.br { bottom: 8px; right: 8px; border-width: 0 2px 2px 0; }
+
+/* Zoom bar */
+.crop-zoom-bar {
+  display: flex; align-items: center; gap: 10px; padding: 0 4px;
+}
+.crop-zoom-btn {
+  background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 6px; color: var(--ink); width: 28px; height: 28px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 16px; font-weight: bold; transition: background 0.2s;
+}
+.crop-zoom-btn:hover { background: rgba(255, 255, 255, 0.18); }
+.crop-zoom-slider {
+  flex: 1; accent-color: #ff7b50; cursor: pointer; height: 5px;
+}
+.crop-zoom-label {
+  font: 500 11px var(--mono); color: var(--ink-faint); width: 38px; text-align: right;
+}
+
+/* Actions */
+.crop-actions {
+  display: flex; gap: 8px; justify-content: flex-end; align-items: center; flex-wrap: wrap; margin-top: 4px;
+}
+.crop-btn {
+  padding: 8px 16px; border-radius: 8px; font-family: var(--sans); font-size: 13px;
+  font-weight: 500; cursor: pointer; transition: all 0.2s; border: 0;
+}
+.crop-btn.secondary {
+  background: rgba(255, 255, 255, 0.08); color: var(--ink-soft);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.crop-btn.secondary:hover {
+  background: rgba(255, 255, 255, 0.16); color: var(--ink);
+}
+.crop-btn.primary {
+  background: linear-gradient(135deg, #ff7b50, #ff4d6d);
+  color: #fff; font-weight: 600;
+  box-shadow: 0 3px 12px rgba(255, 80, 90, 0.35);
+}
+.crop-btn.primary:hover:not(:disabled) {
+  opacity: 0.92; transform: translateY(-1px);
+}
+.crop-btn:disabled {
+  opacity: 0.5; cursor: not-allowed;
+}

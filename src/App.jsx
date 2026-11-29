@@ -93,7 +93,7 @@ export default function App() {
       // panels with their own scrolling (developer mode, letters, photo viewer, dialogs):
       // Lenis must leave their wheel/touch events alone, or they can't scroll
       prevent: (node) =>
-        ['admin', 'ad-gate', 'letters', 'lightbox', 'lock-ask', 'compose-modal'].some((c) =>
+        ['admin', 'ad-gate', 'letters', 'lightbox', 'lock-ask', 'compose-modal', 'crop-modal'].some((c) =>
           node.classList?.contains(c)
         ),
     });

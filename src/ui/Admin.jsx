@@ -3,6 +3,7 @@ import { MONTHS } from '../world/layout';
 import { SCENE_NAMES } from '../world/Visits';
 import { Stats, LanternsAdmin, GuestLettersAdmin } from './AdminInsights';
 import { PhotoDrop } from './PhotoDrop';
+import { useImageCropper, CropperContext } from './ImageCropper';
 import { content } from '../content';
 import { seal, unseal, sealFile, openFile, isPrivateFile } from '../lib/lock';
 import { jumpTo } from '../store';
@@ -82,7 +83,8 @@ function PrivatePreview({ item, kind = 'image' }) {
   return kind === 'audio' ? <audio controls src={url} /> : <img src={url} alt="" />;
 }
 
-function FileButton({ label, accept, onFile, onFiles, busy, multiple = false }) {
+function FileButton({ label, accept, onFile, onFiles, busy, multiple = false, crop = true }) {
+  const cropFiles = React.useContext(CropperContext);
   return (
     <label className={`ad-btn file ${busy ? 'busy' : ''}`}>
       {busy ? 'Uploading…' : label}
@@ -91,12 +93,19 @@ function FileButton({ label, accept, onFile, onFiles, busy, multiple = false }) 
         accept={accept}
         multiple={multiple}
         hidden
-        onChange={(e) => {
+        onChange={async (e) => {
           const files = [...e.target.files];
           e.target.value = '';
           if (!files.length) return;
-          if (onFiles) onFiles(files);
-          else onFile(files[0]);
+          const isImage = accept && accept.includes('image');
+          let readyFiles = files;
+          if (isImage && crop && cropFiles) {
+            const cropped = await cropFiles(files);
+            if (!cropped || !cropped.length) return; // user cancelled
+            readyFiles = cropped;
+          }
+          if (onFiles) onFiles(readyFiles);
+          else onFile(readyFiles[0]);
         }}
       />
     </label>
@@ -846,6 +855,7 @@ function Words({ story, setStory }) {
 
 // ------------------------------------------------------------------ the panel
 export function Admin({ open, onClose }) {
+  const { cropFiles, CropperElement } = useImageCropper();
   const [token, setTok] = useState(getToken);
   const [tab, setTab] = useState('chapters');
   const [story, setStory] = useState(() => clone(content.story));
@@ -925,62 +935,65 @@ export function Admin({ open, onClose }) {
   };
 
   return (
-    <div className="admin" role="dialog" aria-label="Developer mode">
-      <header className="ad-head">
-        <div>
-          <p className="eyebrow">Developer mode</p>
-          <h2>Edit your story</h2>
-        </div>
-        <nav className="ad-tabs">
-          {[
-            ['chapters', 'Chapters & photos'],
-            ['letters', 'Letters'],
-            ['inbox', 'Guest letters'],
-            ['music', 'Music'],
-            ['words', 'Ending & words'],
-            ['lanterns', 'Lanterns'],
-            ['stats', 'Stats'],
-          ].map(([k, label]) => (
-            <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
-              {label}
+    <CropperContext.Provider value={cropFiles}>
+      <div className="admin" role="dialog" aria-label="Developer mode">
+        <header className="ad-head">
+          <div>
+            <p className="eyebrow">Developer mode</p>
+            <h2>Edit your story</h2>
+          </div>
+          <nav className="ad-tabs">
+            {[
+              ['chapters', 'Chapters & photos'],
+              ['letters', 'Letters'],
+              ['inbox', 'Guest letters'],
+              ['music', 'Music'],
+              ['words', 'Ending & words'],
+              ['lanterns', 'Lanterns'],
+              ['stats', 'Stats'],
+            ].map(([k, label]) => (
+              <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
+                {label}
+              </button>
+            ))}
+          </nav>
+          <div className="ad-actions">
+            <button className="btn primary" onClick={save} disabled={!dirty || !!saving}>
+              {saving || (dirty ? 'Save changes' : 'All saved')}
             </button>
-          ))}
-        </nav>
-        <div className="ad-actions">
-          <button className="btn primary" onClick={save} disabled={!dirty || !!saving}>
-            {saving || (dirty ? 'Save changes' : 'All saved')}
-          </button>
-          <button
-            className="ad-btn"
-            onClick={() => {
-              if (dirty && !confirm('Close without saving your changes?')) return;
-              onClose();
-            }}
-          >
-            Close
-          </button>
-        </div>
-      </header>
-      <main className="ad-body">
-        {tab === 'chapters' && (
-          <Chapters
-            story={story}
-            setStory={setStory}
-            token={token}
-            onJump={(i) => {
-              onClose();
-              const q = 0.32 + ((i + 0.3) / story.years.length) * 0.52;
-              setTimeout(() => jumpTo(q), 100);
-            }}
-          />
-        )}
-        {tab === 'letters' && <Letters drafts={drafts} setDrafts={setDrafts} token={token} />}
-        {tab === 'inbox' && <GuestLettersAdmin token={token} />}
-        {tab === 'music' && <Music story={story} setStory={setStory} token={token} />}
-        {tab === 'lanterns' && <LanternsAdmin token={token} />}
-        {tab === 'stats' && <Stats token={token} />}
-        {tab === 'words' && <Words story={story} setStory={setStory} />}
-      </main>
-    </div>
+            <button
+              className="ad-btn"
+              onClick={() => {
+                if (dirty && !confirm('Close without saving your changes?')) return;
+                onClose();
+              }}
+            >
+              Close
+            </button>
+          </div>
+        </header>
+        <main className="ad-body">
+          {tab === 'chapters' && (
+            <Chapters
+              story={story}
+              setStory={setStory}
+              token={token}
+              onJump={(i) => {
+                onClose();
+                const q = 0.32 + ((i + 0.3) / story.years.length) * 0.52;
+                setTimeout(() => jumpTo(q), 100);
+              }}
+            />
+          )}
+          {tab === 'letters' && <Letters drafts={drafts} setDrafts={setDrafts} token={token} />}
+          {tab === 'inbox' && <GuestLettersAdmin token={token} />}
+          {tab === 'music' && <Music story={story} setStory={setStory} token={token} />}
+          {tab === 'lanterns' && <LanternsAdmin token={token} />}
+          {tab === 'stats' && <Stats token={token} />}
+          {tab === 'words' && <Words story={story} setStory={setStory} />}
+        </main>
+      </div>
+      {CropperElement}
+    </CropperContext.Provider>
   );
 }
