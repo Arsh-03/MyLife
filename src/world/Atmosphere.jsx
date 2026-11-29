@@ -124,10 +124,10 @@ export function EnvDriver() {
     scene.background = env.fog;
 
     amb.current.color.copy(env.amb);
-    amb.current.intensity = env.ambI * 0.55;
-    hemi.current.color.copy(env.top).lerp(env.amb, 0.5);
-    hemi.current.groundColor.copy(env.bot).multiplyScalar(0.6);
-    hemi.current.intensity = env.ambI * 0.9;
+    amb.current.intensity = env.ambI * 0.58;
+    hemi.current.color.copy(env.top).lerp(env.amb, 0.45);
+    hemi.current.groundColor.copy(env.bot).multiplyScalar(0.68);
+    hemi.current.intensity = env.ambI * 0.95;
     sun.current.color.copy(env.sun);
     sun.current.intensity = env.sunI;
     const cp = state.camera.position;
@@ -174,9 +174,9 @@ export function EnvDriver() {
         ref={sun}
         castShadow
         shadow-mapSize={[SHADOW_RES, SHADOW_RES]}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.05}
-        shadow-radius={4}
+        shadow-bias={-0.0002}
+        shadow-normalBias={0.025}
+        shadow-radius={3.5}
         shadow-camera-left={-SHADOW_EXTENT}
         shadow-camera-right={SHADOW_EXTENT}
         shadow-camera-top={SHADOW_EXTENT}

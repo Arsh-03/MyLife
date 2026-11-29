@@ -29,26 +29,26 @@ function Effects({ lowFx, sun }) {
   if (isMobile) {
     return (
       <EffectComposer multisampling={0} disableNormalPass>
-        <Bloom mipmapBlur luminanceThreshold={0.88} luminanceSmoothing={0.2} intensity={0.5} radius={0.7} />
-        <HueSaturation saturation={-0.14} />
-        <Sepia intensity={0.1} />
-        <Vignette offset={0.3} darkness={0.48} />
+        <Bloom mipmapBlur luminanceThreshold={0.84} luminanceSmoothing={0.25} intensity={0.55} radius={0.65} />
+        <HueSaturation saturation={-0.08} />
+        <Sepia intensity={0.08} />
+        <Vignette offset={0.32} darkness={0.46} />
       </EffectComposer>
     );
   }
   return (
     <EffectComposer multisampling={0} disableNormalPass>
       {/* soft contact shadows where things meet the ground and each other */}
-      {!lowFx && <N8AO halfRes quality="performance" aoRadius={2.2} distanceFalloff={1.2} intensity={2.4} color="#2a1d14" />}
+      {!lowFx && <N8AO halfRes quality="performance" aoRadius={2.0} distanceFalloff={1.3} intensity={2.2} color="#2a1d14" />}
       {/* sunbeams through trees, buildings and clouds (half resolution) */}
       {!lowFx && sun && (
         <GodRays sun={sun} blendFunction={BlendFunction.SCREEN} samples={32} density={0.94} decay={0.93} weight={0.42} exposure={0.36} clampMax={1} resolutionScale={0.5} blur />
       )}
-      <Bloom mipmapBlur luminanceThreshold={0.86} luminanceSmoothing={0.2} intensity={0.8} radius={0.8} />
-      <HueSaturation saturation={-0.14} />
-      <Sepia intensity={0.1} />
-      <Noise opacity={0.032} />
-      <Vignette offset={0.3} darkness={0.58} />
+      <Bloom mipmapBlur luminanceThreshold={0.82} luminanceSmoothing={0.25} intensity={0.72} radius={0.68} />
+      <HueSaturation saturation={-0.08} />
+      <Sepia intensity={0.08} />
+      <Noise opacity={0.026} />
+      <Vignette offset={0.32} darkness={0.52} />
       <SMAA />
     </EffectComposer>
   );

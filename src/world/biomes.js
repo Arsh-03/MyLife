@@ -170,7 +170,7 @@ export const BIOMES = {
   },
   monsoon: {
     env: MONSOON, ground: '#5f8a5c', path: '#8a7d68', hill: 1.6, grid: 0, pathW: 1.5, flowers: 0, climb: 6,
-    props: ['trees', 'rain', 'lowClouds'], palette: ['#a9d6c4', '#4c7f88'], chord: 'Am9',
+    props: ['trees', 'rain', 'puddles', 'lowClouds'], palette: ['#a9d6c4', '#4c7f88'], chord: 'Am9',
   },
   mountain: {
     env: STORM, ground: '#e4eaef', path: '#b9bfc4', hill: -3.2, grid: 0, pathW: 1.2, flowers: 0, climb: 40, real: 0.7,

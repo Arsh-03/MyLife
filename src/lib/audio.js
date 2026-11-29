@@ -721,5 +721,14 @@ export function sfx(kind) {
     tone(280, t + 0.7, 0.1, 0.09, 'sine', 120);
   } else if (kind === 'chime') {
     [1046.5, 1318.5, 1568, 2093].forEach((f, i) => tone(f, t + i * 0.11, 1.4, 0.14, 'sine'));
+  } else if (kind === 'thwip') {
+    // Spider-Man web-shooter: rapid high-velocity hiss sweeping down with a sharp mechanical snap
+    burst(t, 0.07, 0.45, 3600, 2.5, 'bandpass');
+    burst(t + 0.015, 0.1, 0.32, 2200, 1.8, 'lowpass');
+    tone(780, t, 0.06, 0.24, 'sine', 190);
   }
+}
+
+export function playWebThwip() {
+  playHit('thwip');
 }

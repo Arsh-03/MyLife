@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useLayoutEffect, useMemo, useRef } from 'react';
+import React, { createContext, useContext, useLayoutEffect, useMemo, useRef, useState, useCallback } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 // painted look: no cartoon ink outlines anywhere
@@ -18,7 +18,7 @@ import { Sea } from './Water';
 import { Pond, ShoreSea, River } from './Lakes';
 import { Visits, visitRange } from './Visits';
 import { palmParts } from './Scenes';
-import { sfx } from '../lib/audio';
+import { sfx, playWebThwip } from '../lib/audio';
 import { WindDrift, PathLitter, Garden, GARDENS, shakeTree, bubbleBurst } from './Nature';
 import { mergeGeometries as mergeG } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { StableLight } from './StableLight';
@@ -1338,7 +1338,106 @@ const dayWindows = (() => {
   };
 })();
 
+const spiderWebGeo = (() => {
+  const pts = [];
+  const spokes = 16;
+  const radius = 2.4;
+  const ang = (i) => (i / spokes) * Math.PI * 2;
+  // Radial spokes radiating outward from center
+  for (let i = 0; i < spokes; i++) {
+    pts.push(new THREE.Vector3(0, 0, 0), new THREE.Vector3(Math.cos(ang(i)) * radius, Math.sin(ang(i)) * radius, 0));
+  }
+  // Concentric spiral rings with slight natural silk sag
+  for (let ring = 1; ring <= 9; ring++) {
+    const rr = (ring / 9) * radius * 0.96;
+    for (let i = 0; i < spokes; i++) {
+      const a = new THREE.Vector3(Math.cos(ang(i)) * rr, Math.sin(ang(i)) * rr, 0);
+      const b = new THREE.Vector3(Math.cos(ang(i + 1)) * rr, Math.sin(ang(i + 1)) * rr, 0);
+      const m = a.clone().add(b).multiplyScalar(0.47);
+      pts.push(a, m, m, b);
+    }
+  }
+  // Outer anchor lines extending to grab the building face
+  for (let i = 0; i < spokes; i += 3) {
+    const a = new THREE.Vector3(Math.cos(ang(i)) * radius, Math.sin(ang(i)) * radius, 0);
+    const b = new THREE.Vector3(Math.cos(ang(i) + 0.12) * radius * 1.55, Math.sin(ang(i) + 0.12) * radius * 1.55, 0);
+    pts.push(a, b);
+  }
+  return new THREE.BufferGeometry().setFromPoints(pts);
+})();
+
+function SpiderWebDecal({ web }) {
+  const quat = useMemo(() => {
+    const q = new THREE.Quaternion();
+    const norm = web.normal.clone().normalize();
+    q.setFromUnitVectors(new THREE.Vector3(0, 0, 1), norm);
+    return q;
+  }, [web.normal]);
+
+  const pos = useMemo(() => web.hit.clone().addScaledVector(web.normal, 0.04), [web.hit, web.normal]);
+
+  const lineGeo = useMemo(() => {
+    const origin = web.hit.clone().add(new THREE.Vector3(-web.normal.x * 14 - 3, -4, -web.normal.z * 14 + 4));
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([
+      origin.x, origin.y, origin.z,
+      web.hit.x, web.hit.y, web.hit.z
+    ]), 3));
+    return g;
+  }, [web.hit, web.normal]);
+
+  return (
+    <group>
+      {/* 3D radial spiderweb decal flush on the building */}
+      <lineSegments geometry={spiderWebGeo} position={pos} quaternion={quat} scale={1.2}>
+        <lineBasicMaterial color="#ffffff" transparent opacity={0.94} depthWrite={false} />
+      </lineSegments>
+      {/* Spider-Man web strand line */}
+      <line geometry={lineGeo}>
+        <lineBasicMaterial color="#ffffff" transparent opacity={0.85} depthWrite={false} />
+      </line>
+      {/* Glowing impact web hub burst */}
+      <sprite position={pos} scale={[1.8, 1.8, 1]}>
+        <spriteMaterial map={glowTexture()} color="#ffffff" transparent opacity={0.55} blending={THREE.AdditiveBlending} depthWrite={false} />
+      </sprite>
+    </group>
+  );
+}
+
 function City({ s, night }) {
+  // Only and only in Spider-Man city (2012) can the user click buildings to shoot webs
+  const isSpiderCity = s.year === 2012;
+  const [webs, setWebs] = useState([]);
+
+  const handleBuildingPick = useCallback(
+    (instanceId, item, e) => {
+      if (!isSpiderCity) return;
+      const hit = e.point ? e.point.clone() : new THREE.Vector3();
+      let normal = e.face ? e.face.normal.clone() : new THREE.Vector3(0, 0, 1);
+      if (item?.rot && item.rot[1]) {
+        normal.applyAxisAngle(new THREE.Vector3(0, 1, 0), item.rot[1]);
+      }
+      playWebThwip();
+      setWebs((prev) => {
+        const next = [
+          ...prev,
+          {
+            id: Math.random() + '_' + Date.now(),
+            hit,
+            normal,
+          },
+        ];
+        // Enforce strictly max 3 webs at a time; new webs delete oldest ones
+        return next.length > 3 ? next.slice(-3) : next;
+      });
+    },
+    [isSpiderCity]
+  );
+
+  if (isSpiderCity) {
+    handleBuildingPick.cursor = 'crosshair';
+  }
+
   const items = useMemo(() => {
     const r = rng(s.year * 7 + (night ? 15 : 16));
     const all = Array.from({ length: perYear(night ? 110 : 70) }, (_, i) => {
@@ -1354,6 +1453,7 @@ function City({ s, night }) {
     });
     return clearOfFrames(all, G.box);
   }, [s, night]);
+
   const roof = useMemo(() => {
     const r = rng(s.year * 7 + 31);
     return items
@@ -1364,45 +1464,24 @@ function City({ s, night }) {
         color: night ? '#2a2c33' : pick(r, ['#8a8580', '#9b948a', '#6f6a66']),
       }));
   }, [items, night]);
+
   return (
     <>
-      <Instances geometry={G.box} items={items} facade={night ? 'night' : 'day'} />
-      <Instances geometry={G.tank} items={roof} standard />
+      <Instances
+        geometry={G.box}
+        items={items}
+        facade={night ? 'night' : 'day'}
+        onPick={isSpiderCity ? handleBuildingPick : null}
+      />
+      <Instances
+        geometry={G.tank}
+        items={roof}
+        standard
+        onPick={isSpiderCity ? handleBuildingPick : null}
+      />
+      {isSpiderCity && webs.map((w) => <SpiderWebDecal key={w.id} web={w} />)}
     </>
   );
-}
-
-function Webs({ s }) {
-  const geo = useMemo(() => {
-    const pts = [];
-    const spokes = 14;
-    const R = 2.4;
-    const ang = (i) => (i / spokes) * Math.PI * 2;
-    for (let i = 0; i < spokes; i++) pts.push(new THREE.Vector3(), new THREE.Vector3(Math.cos(ang(i)) * R, Math.sin(ang(i)) * R, 0));
-    for (let ring = 1; ring <= 9; ring++) {
-      const rr = (ring / 9) * R * 0.96;
-      for (let i = 0; i < spokes; i++) {
-        const a = new THREE.Vector3(Math.cos(ang(i)) * rr, Math.sin(ang(i)) * rr, 0);
-        const b = new THREE.Vector3(Math.cos(ang(i + 1)) * rr, Math.sin(ang(i + 1)) * rr, 0);
-        const m = a.clone().add(b).multiplyScalar(0.46);
-        pts.push(a, m, m, b);
-      }
-    }
-    return new THREE.BufferGeometry().setFromPoints(pts);
-  }, []);
-  const webs = useMemo(() => {
-    const r = rng(s.year * 7 + 17);
-    return Array.from({ length: 4 }, (_, i) => {
-      const z = segZ(s, 0.2 + i * 0.2);
-      const side = i % 2 ? 1 : -1;
-      return { pos: [pathX(z) + side * 7, elevAt(z) + 6 + r() * 4, z], rot: [0, side * 0.6, r()] };
-    });
-  }, [s]);
-  return webs.map((w, i) => (
-    <lineSegments key={i} geometry={geo} position={w.pos} rotation={w.rot}>
-      <lineBasicMaterial color="#ffffff" transparent opacity={0.9} />
-    </lineSegments>
-  ));
 }
 
 function AnnualFunction({ s }) {
@@ -1978,6 +2057,141 @@ function Rain({ s, light, snow }) {
   );
 }
 
+function MonsoonPuddles({ s }) {
+  const meshRef = useRef();
+  const puddles = useMemo(() => {
+    const r = rng(s.year * 13 + 42);
+    const count = 30;
+    return Array.from({ length: count }, (_, i) => {
+      const t = 0.03 + (i / count) * 0.94;
+      const z = segZ(s, t);
+      const side = i % 2 ? 1 : -1;
+      const onRoad = r() > 0.42;
+      const x = onRoad
+        ? pathX(z) + (r() - 0.5) * 1.9
+        : pathX(z) + side * (1.8 + r() * 2.6);
+      const y = (onRoad ? elevAt(z) : terrainH(x, z)) + 0.035;
+      const w = 1.9 + r() * 2.2;
+      const l = 1.4 + r() * 1.9;
+      const rotY = (r() - 0.5) * Math.PI;
+      return {
+        pos: [x, y, z],
+        scale: [w, 1, l],
+        rot: [-Math.PI / 2, 0, rotY],
+        seed: r(),
+      };
+    });
+  }, [s]);
+
+  const geo = useMemo(() => new THREE.PlaneGeometry(1, 1, 1, 1), []);
+
+  const mat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        uniforms: {
+          uTime: shared.uTime,
+          uSunDir: { value: new THREE.Vector3(0.2, 0.8, -0.4).normalize() },
+          uSkyColor: { value: new THREE.Color('#789da3') },
+          uDeepWater: { value: new THREE.Color('#1c2826') },
+        },
+        vertexShader: /* glsl */ `
+          varying vec2 vUv;
+          varying vec3 vWorldPos;
+          varying vec3 vViewPos;
+          void main() {
+            vUv = uv;
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorldPos = wp.xyz;
+            vec4 mv = viewMatrix * wp;
+            vViewPos = -mv.xyz;
+            gl_Position = projectionMatrix * mv;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform float uTime;
+          uniform vec3 uSunDir;
+          uniform vec3 uSkyColor;
+          uniform vec3 uDeepWater;
+          varying vec2 vUv;
+          varying vec3 vWorldPos;
+          varying vec3 vViewPos;
+
+          ${NOISE}
+
+          void main() {
+            // 1. Organic irregular puddle boundary
+            vec2 cUv = vUv * 2.0 - 1.0;
+            float dist = length(cUv);
+            float n = snoise(vec3(cUv * 3.6, 2.0)) * 0.16 + snoise(vec3(cUv * 7.5, 5.0)) * 0.08;
+            float r = dist + n;
+
+            float mask = 1.0 - smoothstep(0.72, 0.98, r);
+            if (mask < 0.01) discard;
+
+            // Muddy wet rim around puddle
+            float mudRim = smoothstep(0.55, 0.96, r);
+            vec3 mud = vec3(0.18, 0.16, 0.13) * (0.85 + 0.3 * snoise(vec3(vWorldPos.xz * 3.0, 1.0)));
+
+            // 2. Dynamic Concentric Water Ripples (Raindrop splashes)
+            vec2 d1 = vec2(-0.35, 0.28);
+            vec2 d2 = vec2(0.38, -0.22);
+            vec2 d3 = vec2(-0.12, -0.42);
+            vec2 d4 = vec2(0.25, 0.45);
+
+            float t1 = mod(uTime * 3.2, 2.0);
+            float t2 = mod(uTime * 2.8 + 0.55, 1.85);
+            float t3 = mod(uTime * 3.5 + 1.15, 2.15);
+            float t4 = mod(uTime * 2.9 + 0.8, 1.95);
+
+            float r1 = length(cUv - d1);
+            float r2 = length(cUv - d2);
+            float r3 = length(cUv - d3);
+            float r4 = length(cUv - d4);
+
+            float wave1 = sin(r1 * 36.0 - t1 * 13.0) * exp(-r1 * 4.6) * smoothstep(0.0, 0.12, r1) * (1.0 - t1 / 2.0);
+            float wave2 = sin(r2 * 40.0 - t2 * 15.0) * exp(-r2 * 5.2) * smoothstep(0.0, 0.12, r2) * (1.0 - t2 / 1.85);
+            float wave3 = sin(r3 * 32.0 - t3 * 12.0) * exp(-r3 * 4.2) * smoothstep(0.0, 0.12, r3) * (1.0 - t3 / 2.15);
+            float wave4 = sin(r4 * 38.0 - t4 * 14.0) * exp(-r4 * 4.9) * smoothstep(0.0, 0.12, r4) * (1.0 - t4 / 1.95);
+
+            float ripple = (wave1 + wave2 + wave3 + wave4) * 0.42;
+            ripple += snoise(vec3(cUv * 20.0, uTime * 6.0)) * 0.06;
+
+            // Surface normal from ripple gradients
+            vec3 normal = normalize(vec3(dFdx(ripple) * 3.5, 1.0, dFdy(ripple) * 3.5));
+
+            // 3. Fresnel Sky Reflection & Water Depth
+            vec3 viewDir = normalize(vViewPos);
+            float NdotV = max(dot(normal, viewDir), 0.0);
+            float fresnel = pow(1.0 - NdotV, 3.2);
+
+            vec3 water = mix(uDeepWater, uSkyColor, clamp(fresnel * 1.3, 0.0, 1.0));
+
+            // Specular sunlight / sky highlight
+            vec3 refDir = reflect(-uSunDir, normal);
+            float spec = pow(max(dot(refDir, viewDir), 0.0), 28.0) * 1.35;
+            water += vec3(0.95, 0.98, 1.0) * spec;
+
+            vec3 col = mix(water, mud, mudRim * 0.75);
+            float alpha = mask * (0.86 + 0.14 * fresnel);
+
+            gl_FragColor = vec4(col, alpha);
+          }
+        `,
+      }),
+    []
+  );
+
+  return (
+    <group ref={meshRef}>
+      {puddles.map((p, i) => (
+        <mesh key={i} geometry={geo} material={mat} position={p.pos} rotation={p.rot} scale={p.scale} />
+      ))}
+    </group>
+  );
+}
+
 function Waterfall({ s }) {
   const zTop = segZ(s, 0.25);
   const z = segZ(s, 0.85);
@@ -2176,6 +2390,7 @@ const PROPS = {
   lanterns: (s) => <Lanterns s={s} />,
   rain: (s) => <Rain s={s} />,
   rainLight: (s) => <Rain s={s} light />,
+  puddles: (s) => <MonsoonPuddles s={s} />,
   snow: (s) => <Rain s={s} snow />,
   boulders: (s) => <Boulders s={s} />,
   falls: (s) => <TheFalls s={s} />,
