@@ -31,6 +31,66 @@ export function glowTexture() {
   return (cache.glow = tex(c));
 }
 
+/** Stylized Spider-Man spiderweb decal with radial spokes, sagging spiral silk, and impact center. */
+export function webTexture() {
+  if (cache.web) return cache.web;
+  const [c, g] = makeCanvas(512, 512);
+  const cx = 256;
+  const cy = 256;
+
+  g.clearRect(0, 0, 512, 512);
+
+  // Outer anchor lines
+  g.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+  g.lineWidth = 4.5;
+  g.lineCap = 'round';
+  const spokes = 16;
+  for (let i = 0; i < spokes; i++) {
+    const ang = (i / spokes) * Math.PI * 2;
+    const len = 210 + (i % 2 === 0 ? 35 : 15);
+    g.beginPath();
+    g.moveTo(cx, cy);
+    g.lineTo(cx + Math.cos(ang) * len, cy + Math.sin(ang) * len);
+    g.stroke();
+  }
+
+  // Concentric spiral rings with natural silk sag
+  const rings = 7;
+  g.lineWidth = 4;
+  for (let ring = 1; ring <= rings; ring++) {
+    const rad = (ring / rings) * 215;
+    g.beginPath();
+    for (let i = 0; i <= spokes; i++) {
+      const a1 = (i / spokes) * Math.PI * 2;
+      const a2 = ((i + 1) / spokes) * Math.PI * 2;
+      const x1 = cx + Math.cos(a1) * rad;
+      const y1 = cy + Math.sin(a1) * rad;
+      const x2 = cx + Math.cos(a2) * rad;
+      const y2 = cy + Math.sin(a2) * rad;
+      // Inward silk sag toward center
+      const mx = (x1 + x2) * 0.5 - Math.cos((a1 + a2) * 0.5) * (rad * 0.08);
+      const my = (y1 + y2) * 0.5 - Math.sin((a1 + a2) * 0.5) * (rad * 0.08);
+      if (i === 0) g.moveTo(x1, y1);
+      g.quadraticCurveTo(mx, my, x2, y2);
+    }
+    g.strokeStyle = ring === rings ? 'rgba(255, 255, 255, 0.7)' : 'rgba(255, 255, 255, 0.95)';
+    g.stroke();
+  }
+
+  // Glowing central hub impact burst
+  const grd = g.createRadialGradient(cx, cy, 0, cx, cy, 55);
+  grd.addColorStop(0, 'rgba(255, 255, 255, 1)');
+  grd.addColorStop(0.35, 'rgba(255, 255, 255, 0.88)');
+  grd.addColorStop(0.7, 'rgba(240, 248, 255, 0.4)');
+  grd.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  g.fillStyle = grd;
+  g.beginPath();
+  g.arc(cx, cy, 55, 0, Math.PI * 2);
+  g.fill();
+
+  return (cache.web = tex(c));
+}
+
 /** 3-step ramp for cel shading. */
 export function toonRamp() {
   if (cache.ramp) return cache.ramp;
