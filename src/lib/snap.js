@@ -29,14 +29,14 @@ function glideTo(q) {
   const max = document.documentElement.scrollHeight - innerHeight;
   gliding = true;
   l.scrollTo(qToPage(q) * max, {
-    duration: isMobile ? 0.65 : 1.15,
+    duration: isMobile ? 0.9 : 1.15,
     force: true,
     onComplete: () => {
       gliding = false;
       settledAt = q;
     },
   });
-  setTimeout(() => (gliding = false), isMobile ? 800 : 1500);
+  setTimeout(() => (gliding = false), isMobile ? 1100 : 1500);
 }
 
 /** The photo to settle on, from where the scroll stopped and the way it was going. */
@@ -66,7 +66,7 @@ function onScroll() {
     const t = target(q, settledAt);
     if (t != null && Math.abs(t - q) > 0.00005 && inYears(t)) glideTo(t);
     else settledAt = q;
-  }, isMobile ? 260 : 160);
+  }, isMobile ? 320 : 160);
 }
 
 function onKey(e) {

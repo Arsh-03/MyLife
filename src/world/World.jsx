@@ -23,10 +23,19 @@ import { Heart } from './Heart';
 
 /** A quiet film finish: soft glow, gently muted colour, a warm tone, fine grain. */
 function Effects({ lowFx, sun }) {
-  // Mobile GPUs struggle with heavy multi-pass postprocessing (Bloom, Noise, SMAA).
-  // Bypassing EffectComposer on mobile allows native hardware antialiasing, keeps full resolution,
-  // and eliminates the lag and noisy grain for a crisp, smooth 60fps experience!
-  if (isMobile) return null;
+  // On mobile, run a streamlined color-grading pass: soft Bloom, Sepia warmth,
+  // and muted saturation. This restores the warm, nostalgic film palette and softens contrast,
+  // while omitting heavy GPU passes (N8AO, GodRays, Noise, SMAA) for fluid 60fps performance.
+  if (isMobile) {
+    return (
+      <EffectComposer multisampling={0} disableNormalPass>
+        <Bloom mipmapBlur luminanceThreshold={0.88} luminanceSmoothing={0.2} intensity={0.5} radius={0.7} />
+        <HueSaturation saturation={-0.14} />
+        <Sepia intensity={0.1} />
+        <Vignette offset={0.3} darkness={0.48} />
+      </EffectComposer>
+    );
+  }
   return (
     <EffectComposer multisampling={0} disableNormalPass>
       {/* soft contact shadows where things meet the ground and each other */}

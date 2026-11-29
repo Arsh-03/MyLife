@@ -36,8 +36,8 @@ export function CameraRig() {
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const prev = scroll.current;
-    // Faster damping on mobile so touch gestures feel direct and responsive rather than lagging behind
-    const dampRate = isMobile ? 16 : 8;
+    // Balanced damping: smooth tracking of Lenis momentum without fighting touch input
+    const dampRate = isMobile ? 10 : 8;
     scroll.current = THREE.MathUtils.damp(scroll.current, scroll.target, dampRate, dt);
     if (Math.abs(scroll.current - scroll.target) < 1e-5) scroll.current = scroll.target;
     scroll.velocity = (scroll.current - prev) / Math.max(dt, 1e-4);

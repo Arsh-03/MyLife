@@ -85,12 +85,11 @@ export default function App() {
   // Lenis: buttery smooth page scrolling (wheel, trackpad and keyboard)
   useEffect(() => {
     const lenis = new Lenis({
-      duration: isMobile ? 0.65 : 1.2,
-      easing: (t) => 1 - Math.pow(1 - t, isMobile ? 2.6 : 3.2),
+      duration: isMobile ? 1.0 : 1.25,
+      easing: (t) => 1 - Math.pow(1 - t, isMobile ? 2.8 : 3.2),
       wheelMultiplier: 0.9,
-      touchMultiplier: isMobile ? 1.8 : 1.4,
-      syncTouch: isMobile,
-      syncTouchLerp: 0.08,
+      touchMultiplier: isMobile ? 1.25 : 1.4,
+      smoothWheel: true,
       // panels with their own scrolling (developer mode, letters, photo viewer, dialogs):
       // Lenis must leave their wheel/touch events alone, or they can't scroll
       prevent: (node) =>
@@ -173,7 +172,7 @@ export default function App() {
           shadows={isMobile ? false : 'soft'}
           dpr={dpr}
           camera={{ fov: 55, near: 0.1, far: 2500, position: [0, 203.5, 36] }}
-          gl={{ antialias: isMobile, powerPreference: 'high-performance', stencil: false }}
+          gl={{ antialias: false, powerPreference: 'high-performance', stencil: false }}
         >
           {/* drop resolution on slower GPUs instead of stuttering */}
           {/* slower GPUs: first lower the resolution, then drop the ambient-occlusion layer (shadows stay) */}
