@@ -1,0 +1,92 @@
+[
+  {
+    "id": "mom",
+    "to": "Mom",
+    "relation": "My mother",
+    "color": "#c4243c",
+    "locked": false,
+    "greeting": "To my mother,",
+    "body": [
+      "I was your first child, and the first grandchild in our family, and somehow you made me feel like that was the most important thing in the world, every single day.",
+      "Whatever I become, it started with you. Thank you for everything you never once asked to be thanked for."
+    ],
+    "signoff": "Your son",
+    "photos": [],
+    "song": null
+  },
+  {
+    "id": "dad",
+    "to": "Dad",
+    "relation": "My father",
+    "color": "#2f5fa8",
+    "locked": false,
+    "greeting": "To my father,",
+    "body": [
+      "I don’t say it enough, so here it is, written down where it will stay: thank you.",
+      "For the work I never saw, the worries you kept to yourself, and the belief you had in me long before I had any in myself."
+    ],
+    "signoff": "Your son",
+    "photos": [],
+    "song": null
+  },
+  {
+    "id": "sister",
+    "to": "My Sister",
+    "relation": "My little sister",
+    "color": "#d0679a",
+    "locked": false,
+    "greeting": "To my little sister,",
+    "body": [
+      "From the day you arrived, I became a big brother, and it is still one of my favourite things to be.",
+      "Whatever happens, wherever we end up, I’m on your side. Always."
+    ],
+    "signoff": "Your brother",
+    "photos": [],
+    "song": null
+  },
+  {
+    "id": "grandpa",
+    "to": "Grandpa",
+    "relation": "Always with us",
+    "color": "#c98a2b",
+    "locked": false,
+    "greeting": "To Grandpa,",
+    "body": [
+      "I still look for you in the quiet moments, and somehow I always find you there.",
+      "Thank you for everything. I hope I’m making you proud. I carry you with me, in more ways than I can explain."
+    ],
+    "signoff": "Your grandson",
+    "photos": [],
+    "song": null
+  },
+  {
+    "id": "friends",
+    "to": "My Friends",
+    "relation": "All of you",
+    "color": "#3f9b6e",
+    "locked": false,
+    "greeting": "To my friends,",
+    "body": [
+      "To everyone who sat next to me in class, waited for me after school, and turned ordinary days into the best ones: you are all over this story.",
+      "Thank you for being in it."
+    ],
+    "signoff": "Always",
+    "photos": [],
+    "song": null
+  },
+  {
+    "id": "me",
+    "to": "Me, Later",
+    "relation": "Open when it’s hard",
+    "color": "#6a4bc4",
+    "locked": false,
+    "greeting": "To me, later,",
+    "body": [
+      "Remember this. Through every hurdle, you made it here, and you always will. Whatever comes next, you will overcome it.",
+      "Have faith in yourself. Because in the end, it’s you. Just you."
+    ],
+    "signoff": "Me, at twenty",
+    "photos": [],
+    "song": null
+  }
+]

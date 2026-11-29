@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Production build output
+dist/
+
+# Environment files and credentials
+.env
+.env.local
+.env.*.local
+
+# Local Developer Mode & session files
+.admin/
+.data/
+
+# Legacy prototype archive
+_legacy-gemini/
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# System and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

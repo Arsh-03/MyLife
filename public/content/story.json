@@ -1,0 +1,1724 @@
+{
+  "name": "",
+  "birth": "2005-12-03",
+  "hometown": "Belagavi",
+  "hello": "Hello, world.",
+  "intro": [
+    "Before the first breath. Before a name.",
+    "There was only light.",
+    "And a book, with every page still blank.",
+    "Then the first word lifted off the page…",
+    "Every life is a story. Mine was about to begin.",
+    "…and it fell toward a heartbeat.",
+    "For nine months, it was the only song I knew.",
+    "Then, one December, the light began to move.",
+    "They say there is a light at the end of the tunnel."
+  ],
+  "outro": [
+    "Every chapter you just walked through…",
+    "…is still in here."
+  ],
+  "dedication": [
+    "Through every hurdle, you made it here, and you always will.",
+    "Whatever comes next, you will overcome it.",
+    "Have faith in yourself. Because in the end, it’s you. Just you."
+  ],
+  "years": [
+    {
+      "year": 2006,
+      "title": "Small Hands",
+      "biome": "home",
+      "lines": [
+        "Belagavi. My mother, my father, and a house full of family.",
+        "The first grandchild on my mother’s side. The youngest on my father’s. Loved from both sides.",
+        "Every month, a new first. A first smile, a first word, a first wobbly step.",
+        "Everyone wanted to hold me. Nobody wanted to put me down.",
+        "A whole year of learning how to be here.",
+        "And then, a candle. Just one.",
+        "And past the last house, the sea, waiting."
+      ],
+      "photos": [
+        {
+          "src": null,
+          "title": "Day One",
+          "caption": "Born 3 December 2005, Belagavi."
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "First Birthday",
+          "caption": ""
+        }
+      ]
+    },
+    {
+      "year": 2007,
+      "title": "Finding Nemo",
+      "biome": "ocean",
+      "lines": [
+        "Two years old, and the world was mostly wonder.",
+        "Finding Nemo, on repeat. Some days I think I could have lived under that sea.",
+        "I knew every fish by name and every line by heart.",
+        "Bath time was the ocean. The sofa was a reef.",
+        "Somewhere in there I learned that small fish can cross very big oceans."
+      ],
+      "photos": [
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "Finding Nemo, on Repeat",
+          "caption": "I could watch it again and again. And I did."
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        }
+      ]
+    },
+    {
+      "year": 2008,
+      "title": "My Little Sister",
+      "biome": "toys",
+      "lines": [
+        "Toy blocks, tall towers, and the joy of knocking them down.",
+        "And then there were two of us. I became a big brother.",
+        "A tiny hand around my finger. I took the job very seriously.",
+        {
+          "month": 5,
+          "text": "Little Flowers. My first school, at not even three.",
+          "sub": "And Hamid, my neighbour, born that same December, just days after me. My best friend from the very start."
+        },
+        "Two of us now, against the whole world."
+      ],
+      "photos": [
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "Little Flowers",
+          "caption": "My first school, with Hamid beside me."
+        },
+        {
+          "src": null,
+          "title": "My Little Sister",
+          "caption": "The day I became a big brother."
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        }
+      ]
+    },
+    {
+      "year": 2009,
+      "title": "The Yellow Tricycle",
+      "biome": "preschool",
+      "lines": [
+        "Three and a half, and already on to the next school.",
+        {
+          "month": 5,
+          "text": "Maratha Mandal. A new preschool, and Hamid still beside me."
+        },
+        {
+          "month": 6,
+          "text": "I had a yellow tricycle.",
+          "sub": "And one glorious day, there was a tricycle race."
+        },
+        {
+          "month": 8,
+          "text": "We sat under the coconut trees and made things out of clay.",
+          "sub": "Lopsided pots, small animals, and very muddy hands."
+        },
+        "Small days, and somehow I still remember every one of them."
+      ],
+      "photos": [
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "The Yellow Tricycle",
+          "caption": "Race day at Maratha Mandal."
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "Clay Under the Coconut Trees",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        }
+      ],
+      "visits": [
+        {
+          "month": 6,
+          "scene": "preschool"
+        }
+      ]
+    },
+    {
+      "year": 2010,
+      "title": "St. Mary’s",
+      "biome": "school",
+      "lines": [
+        "Everything was enormous, and every day was the first day of something.",
+        {
+          "month": 5,
+          "text": "St. Mary’s High School, Camp. Lower KG.",
+          "sub": "A tiny uniform, a bag bigger than me, and a gate I walked through for the next twelve years."
+        },
+        "New teachers, new friends, the alphabet in crooked lines.",
+        {
+          "month": 10,
+          "text": "Annual Function was the season everyone lived for.",
+          "sub": "A grand stage, endless rows of chairs on the ground, and singing, dancing, and skits—bunking classes a whole month before just to practice and prepare."
+        },
+        {
+          "month": 11,
+          "text": "December was the best month of all.",
+          "sub": "My birthday on the third. Then on the twenty-second, Christmas at school: the crib, the skits, Santa with chocolates, and fruit cake."
+        },
+        {
+          "month": 11,
+          "text": "And on New Year’s Eve, the old man burning in the streets, fireworks overhead, and a whole new year.",
+          "sub": "Every single December, the same magic."
+        }
+      ],
+      "photos": [
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "First Day at St. Mary’s",
+          "caption": "Lower KG. Very brave about it."
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "Christmas at School",
+          "caption": "Santa, chocolates, and fruit cake."
+        }
+      ],
+      "visits": [
+        {
+          "month": 5,
+          "scene": "stmarys"
+        },
+        {
+          "month": 11,
+          "scene": "december"
+        }
+      ]
+    },
+    {
+      "year": 2011,
+      "title": "Hello, Computer",
+      "biome": "computer",
+      "lines": [
+        "At five, I met my first computer. I never really logged off.",
+        "Upper KG at St. Mary’s.",
+        "The hum of the fan, the glow of the screen, a mouse too big for my hand.",
+        "Paint, games, and a hundred things I wasn’t supposed to click.",
+        "I wanted to know what was inside. I still do."
+      ],
+      "photos": [
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "My First Computer",
+          "caption": "I didn’t know what it could do yet, only that I never wanted to stop."
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        }
+      ]
+    },
+    {
+      "year": 2012,
+      "title": "Spider-Man Summer",
+      "biome": "cityDay",
+      "lines": [
+        "First standard. Proper school now.",
+        "Spider-Man was my hero. Every rooftop in the city looked like somewhere to swing from.",
+        "I practised the pose in every mirror in the house.",
+        "Every hero needs a city. Mine was Belagavi.",
+        "Somewhere between the comics and the cartoons, I learned that heroes are just people who keep showing up."
+      ],
+      "photos": [
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "My Hero",
+          "caption": "Still the best superhero. I will not be taking questions."
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        }
+      ]
+    },
+    {
+      "year": 2013,
+      "title": "The Smart One",
+      "biome": "school",
+      "lines": [
+        "Always the smart one in class, and secretly proud of it.",
+        "Front bench, hand always up.",
+        "Report cards I wanted to show everyone.",
+        "Being curious felt like a superpower."
+      ],
+      "photos": [
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "The Smart One",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        }
+      ]
+    },
+    {
+      "year": 2014,
+      "title": "Paper Planes",
+      "biome": "park",
+      "lines": [
+        "January skies full of kites, and the whole terrace shouting.",
+        "I folded my dreams into paper planes and threw them as far as I could.",
+        {
+          "text": "Then the phone games began.",
+          "sub": "Subway Surfers, run after run, chasing a high score that always seemed one try away."
+        },
+        "Recess lasted forever, and the playground was the whole world.",
+        "Some planes crashed. I folded new ones."
+      ],
+      "photos": [
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        }
+      ]
+    },
+    {
+      "year": 2015,
+      "title": "Friends",
+      "biome": "park",
+      "lines": [
+        "More friends than I could count, and every one of them a story.",
+        "Inside jokes nobody else understood.",
+        "Cricket in the lanes until someone’s mother called us home.",
+        "Birthday parties, long summers, and promises to be friends forever.",
+        "Some of them kept that promise."
+      ],
+      "photos": [
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "Friends, Lots of Them",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        }
+      ]
+    },
+    {
+      "year": 2016,
+      "title": "Monsoon",
+      "biome": "monsoon",
+      "lines": [
+        "Belagavi monsoons. Grey skies, green everything, and the smell of rain on the road.",
+        "Paper boats in the gutter. Wet shoes in class.",
+        "Hot tea, bhajji, and rain drumming on the roof.",
+        "Every June the clouds came back, and so did that feeling."
+      ],
+      "photos": [
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        }
+      ],
+      "visits": [
+        {
+          "month": 6,
+          "scene": "canyon"
+        }
+      ]
+    },
+    {
+      "year": 2017,
+      "title": "Growing Up",
+      "biome": "cityDay",
+      "lines": [
+        "The city got bigger, and so did I.",
+        {
+          "month": 6,
+          "text": "Pokémon GO.",
+          "sub": "Suddenly every walk around the city was an adventure."
+        },
+        "Taller every month. My old clothes started to fit someone else.",
+        "First opinions. First music I chose for myself.",
+        "Growing up quietly, the way you only notice later."
+      ],
+      "photos": [
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        }
+      ]
+    },
+    {
+      "year": 2018,
+      "title": "Curious",
+      "biome": "school",
+      "lines": [
+        "Still asking how everything worked, and taking things apart to find out.",
+        "Some things went back together. Some didn’t.",
+        {
+          "month": 6,
+          "text": "Seventh standard, and football took over every free period.",
+          "sub": "Bags for goalposts, muddy shoes, and every goal celebrated like a world cup final."
+        },
+        "Tutorials at midnight, ideas in the margins of notebooks.",
+        "Curiosity was the one subject I never skipped.",
+        {
+          "month": 9,
+          "text": "Evenings were for Free Fire with the squad.",
+          "sub": "I still play."
+        }
+      ],
+      "photos": [
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "Football",
+          "caption": "Seventh standard. Every free period."
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        }
+      ],
+      "visits": [
+        {
+          "month": 6,
+          "scene": "football"
+        }
+      ]
+    },
+    {
+      "year": 2019,
+      "title": "Eighth Standard",
+      "biome": "dusk",
+      "lines": [
+        "Eighth standard. The last ordinary year, though nobody knew it yet.",
+        "Evenings that turned gold on the way home from school.",
+        {
+          "month": 6,
+          "text": "Puzzle cubes everywhere. Timers set, hands flying.",
+          "sub": "Who could solve it the fastest? We never stopped trying."
+        },
+        "Friends, exams, and annual day rehearsals.",
+        "If I had known, I’d have looked around a little longer.",
+        {
+          "month": 9,
+          "text": "Dream League Soccer with my friends.",
+          "sub": "Our own league, our own legends, and endless rematches."
+        }
+      ],
+      "photos": [
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "Against the Timer",
+          "caption": "Rubik’s cubes and stopwatches."
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        }
+      ],
+      "visits": [
+        {
+          "month": 6,
+          "scene": "cubes"
+        }
+      ]
+    },
+    {
+      "year": 2020,
+      "title": "The Quiet Year",
+      "biome": "room",
+      "lines": [
+        "March 2020. The world went quiet.",
+        "Eighth standard ended without a goodbye.",
+        "Ninth standard happened through a screen.",
+        {
+          "text": "And at night, mobile games with my friends.",
+          "sub": "Free Fire squads, Dream League Soccer, and “one more game” at 2 a.m. The one place we could all still meet."
+        },
+        "The days blurred together inside four walls.",
+        "Some things from that year I carry quietly."
+      ],
+      "photos": [
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "The Quiet Year",
+          "caption": "Eighth standard ended without a goodbye."
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        }
+      ]
+    },
+    {
+      "year": 2021,
+      "title": "Lanterns",
+      "biome": "lanterns",
+      "lines": [
+        {
+          "kind": "tribute",
+          "text": "Some lights don’t go out.",
+          "sub": "They just rise higher."
+        },
+        "A year to hold on, and to learn what really matters.",
+        "Some lessons only come the hard way.",
+        "In tenth, the gates opened again. Old friends, new beginnings.",
+        "Masks, distance, and the joy of seeing a whole face again."
+      ],
+      "photos": [
+        {
+          "src": null,
+          "title": "Always",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "The Gates Opened Again",
+          "caption": "Tenth standard, back in school."
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        }
+      ]
+    },
+    {
+      "year": 2022,
+      "title": "Passing Out",
+      "biome": "farewell",
+      "lines": [
+        "Tenth standard. The final exams, the final bell.",
+        {
+          "month": 1,
+          "text": "Before we passed out, a drawing competition with my friends.",
+          "sub": "I didn’t really know how to sketch. I drew anyway, and loved every minute of it."
+        },
+        "Passing out of St. Mary’s. Thirteen years, folded into one last photograph.",
+        "Signatures on shirts, and goodbyes we pretended weren’t goodbyes.",
+        "A long summer in between, waiting to see what came next.",
+        "Then a new gate: RLS PU College of Science."
+      ],
+      "photos": [
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "The Drawing Competition",
+          "caption": "Not much of an artist. Didn’t matter."
+        },
+        {
+          "src": null,
+          "title": "Passing Out",
+          "caption": "Farewell, St. Mary’s High School, Camp."
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "A New Gate",
+          "caption": "Admission at RLS PU College of Science."
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        }
+      ],
+      "visits": [
+        {
+          "month": 1,
+          "scene": "drawing"
+        }
+      ]
+    },
+    {
+      "year": 2023,
+      "title": "RLS PU College",
+      "biome": "campus",
+      "lines": [
+        "First year at RLS PU College of Science.",
+        "Physics, chemistry, maths, and very early mornings.",
+        {
+          "month": 4,
+          "text": "And then, out of nowhere, chess fever.",
+          "sub": "Openings at midnight, games between classes, a board always within reach."
+        },
+        "Science, pressure, and the people who got me through it.",
+        "New friends who somehow felt like old ones.",
+        "Football whenever we could, all the way through twelfth."
+      ],
+      "photos": [
+        {
+          "src": null,
+          "title": "RLS PU College of Science",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "Chess Fever",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        }
+      ],
+      "visits": [
+        {
+          "month": 4,
+          "scene": "chess"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Two Chapters",
+      "biome": "tech",
+      "lines": [
+        "Second year at RLS PU. The year everything counted.",
+        "Board exams, entrance exams, and nights that ran into mornings.",
+        "One chapter closing while the next was already opening.",
+        "KLS Gogte Institute of Technology. Computer Science, which was always where this was going.",
+        "For a while, two stories overlapped. Ending one, beginning the next."
+      ],
+      "photos": [
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "Second Year",
+          "caption": "RLS PU College of Science."
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "Gogte Institute of Technology",
+          "caption": "Computer Science Engineering."
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "The Climb",
+      "biome": "mountain",
+      "lines": [
+        "The steepest climb so far.",
+        "Some of it, I walked alone.",
+        "Some storms you don’t talk about. You just keep walking.",
+        "I kept going anyway, and came out quieter, steadier, more myself.",
+        {
+          "month": 8,
+          "text": "And then, one clear night, the whole sky lit up."
+        }
+      ],
+      "photos": [
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "The View",
+      "biome": "summit",
+      "lines": [
+        "From up here, even the hard parts make sense.",
+        "Then, one by one, people showed up.",
+        "Now I’m surrounded by friends, and I love every minute of their company.",
+        "And yes, I still play games with my friends.",
+        {
+          "month": 10,
+          "text": "November. An international conference took me to Jaipur, the Pink City.",
+          "sub": "Rose-coloured walls, old forts, and streets that glow at sunset."
+        },
+        "And the story is still being written."
+      ],
+      "photos": [
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "Today",
+          "caption": ""
+        },
+        {
+          "src": null,
+          "title": "Jaipur",
+          "caption": "An international conference, and a city of pink stone.",
+          "place": "Jaipur"
+        },
+        {
+          "src": null,
+          "title": "",
+          "caption": ""
+        }
+      ],
+      "visits": [
+        {
+          "month": 10,
+          "scene": "jaipur",
+          "label": "Jaipur"
+        }
+      ]
+    }
+  ],
+  "music": {
+    "src": "/audio/music/mwn2sch4-38fc06425c708274.mp3",
+    "title": "Photograph ",
+    "volume": 0.85
+  }
+}

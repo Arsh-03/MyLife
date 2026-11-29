@@ -1,0 +1,348 @@
+import * as THREE from 'three';
+import { rng, hashString } from './math';
+
+const cache = {};
+
+function makeCanvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  return [c, c.getContext('2d')];
+}
+
+function tex(canvas, srgb = true) {
+  const t = new THREE.CanvasTexture(canvas);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+/** Soft round glow — used for sprites and particles. */
+export function glowTexture() {
+  if (cache.glow) return cache.glow;
+  const [c, g] = makeCanvas(128, 128);
+  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grd.addColorStop(0, 'rgba(255,255,255,1)');
+  grd.addColorStop(0.18, 'rgba(255,255,255,0.65)');
+  grd.addColorStop(0.45, 'rgba(255,255,255,0.16)');
+  grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 128, 128);
+  return (cache.glow = tex(c));
+}
+
+/** 3-step ramp for cel shading. */
+export function toonRamp() {
+  if (cache.ramp) return cache.ramp;
+  // a smooth light ramp (painted light) instead of hard cartoon bands
+  const data = new Uint8Array([128, 128, 128, 255, 168, 168, 168, 255, 212, 212, 212, 255, 255, 255, 255, 255]);
+  const t = new THREE.DataTexture(data, 4, 1);
+  t.minFilter = t.magFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return (cache.ramp = t);
+}
+
+/**
+ * 2×2 atlas of anime cumulus clouds. Red channel = "lit" (1) vs "shadow" (0),
+ * alpha = shape. Flat bottoms, lit tops, crisp terminator — the classic look.
+ */
+export function cloudAtlas() {
+  if (cache.clouds) return cache.clouds;
+  const [c, g] = makeCanvas(1024, 512);
+  const rand = rng(7);
+  for (let cell = 0; cell < 4; cell++) {
+    const ox = (cell % 2) * 512;
+    const oy = Math.floor(cell / 2) * 256;
+    const circles = [];
+    const n = 9 + Math.floor(rand() * 5);
+    for (let i = 0; i < n; i++) {
+      const u = i / (n - 1);
+      const r = (24 + 64 * Math.sin(Math.PI * (0.12 + u * 0.76))) * (0.75 + rand() * 0.35);
+      const x = ox + 95 + u * 322 + (rand() - 0.5) * 24;
+      const y = oy + 210 - r * (0.55 + rand() * 0.3);
+      circles.push([x, y, r]);
+    }
+    for (let i = 0; i < 3; i++) {
+      const r = 32 + rand() * 26;
+      circles.push([ox + 190 + rand() * 140, oy + 210 - r - 45 - rand() * 20, r]);
+    }
+    g.save();
+    g.beginPath();
+    g.rect(ox, oy, 512, 218);
+    g.clip();
+    g.filter = 'blur(5px)'; // soft, painted edges
+    g.fillStyle = 'rgb(30,30,30)';
+    circles.forEach(([x, y, r]) => {
+      g.beginPath();
+      g.arc(x, y, r, 0, Math.PI * 2);
+      g.fill();
+    });
+    g.globalCompositeOperation = 'source-atop';
+    g.fillStyle = 'rgb(255,255,255)';
+    circles.forEach(([x, y, r]) => {
+      g.beginPath();
+      g.arc(x - r * 0.08, y - r * 0.3, r * 0.86, 0, Math.PI * 2);
+      g.fill();
+    });
+    g.restore();
+  }
+  const t = tex(c, false);
+  t.anisotropy = 1;
+  return (cache.clouds = t);
+}
+
+/** Vertical light shaft for god rays. */
+export function rayTexture() {
+  if (cache.ray) return cache.ray;
+  const [c, g] = makeCanvas(64, 256);
+  const h = g.createLinearGradient(0, 0, 64, 0);
+  h.addColorStop(0, 'rgba(255,255,255,0)');
+  h.addColorStop(0.5, 'rgba(255,255,255,1)');
+  h.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = h;
+  g.fillRect(0, 0, 64, 256);
+  g.globalCompositeOperation = 'destination-in';
+  const v = g.createLinearGradient(0, 0, 0, 256);
+  v.addColorStop(0, 'rgba(0,0,0,1)');
+  v.addColorStop(0.6, 'rgba(0,0,0,0.5)');
+  v.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = v;
+  g.fillRect(0, 0, 64, 256);
+  return (cache.ray = tex(c));
+}
+
+/** Toy alphabet block face. */
+export function letterTexture(letter, bg) {
+  const key = `letter-${letter}-${bg}`;
+  if (cache[key]) return cache[key];
+  const [c, g] = makeCanvas(128, 128);
+  g.fillStyle = bg;
+  g.fillRect(0, 0, 128, 128);
+  g.strokeStyle = 'rgba(255,255,255,0.85)';
+  g.lineWidth = 6;
+  g.strokeRect(12, 12, 104, 104);
+  g.font = '700 78px "Manrope", sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineWidth = 8;
+  g.strokeStyle = 'rgba(40,20,30,0.55)';
+  g.strokeText(letter, 64, 68);
+  g.fillStyle = '#fff';
+  g.fillText(letter, 64, 68);
+  return (cache[key] = tex(c));
+}
+
+/** A glowing screen full of code. */
+export function codeTexture(seed) {
+  const key = `code-${seed}`;
+  if (cache[key]) return cache[key];
+  const [c, g] = makeCanvas(512, 320);
+  const r = rng(seed);
+  g.fillStyle = '#0a0f22';
+  g.fillRect(0, 0, 512, 320);
+  g.fillStyle = '#141c3a';
+  g.fillRect(0, 0, 512, 26);
+  ['#ff5f57', '#febc2e', '#28c840'].forEach((col, i) => {
+    g.fillStyle = col;
+    g.beginPath();
+    g.arc(16 + i * 18, 13, 5, 0, Math.PI * 2);
+    g.fill();
+  });
+  const cols = ['#7aa2ff', '#c792ea', '#89ddff', '#c3e88d', '#ffcb6b', '#f78c6c', '#a6accd'];
+  for (let line = 0; line < 15; line++) {
+    let x = 18 + Math.floor(r() * 4) * 22;
+    const y = 44 + line * 18;
+    const words = 1 + Math.floor(r() * 5);
+    for (let w = 0; w < words; w++) {
+      const len = 18 + r() * 70;
+      g.fillStyle = cols[Math.floor(r() * cols.length)];
+      g.globalAlpha = 0.9;
+      g.fillRect(x, y, len, 8);
+      x += len + 10;
+    }
+  }
+  g.globalAlpha = 1;
+  return (cache[key] = tex(c));
+}
+
+/** Night building facade. */
+export function windowsTexture() {
+  if (cache.windows) return cache.windows;
+  const [c, g] = makeCanvas(64, 256);
+  const r = rng(99);
+  g.fillStyle = '#070b18';
+  g.fillRect(0, 0, 64, 256);
+  for (let y = 0; y < 32; y++) {
+    for (let x = 0; x < 6; x++) {
+      const v = r();
+      g.fillStyle = v > 0.78 ? '#ffd27a' : v > 0.7 ? '#9fd8ff' : '#111a30';
+      g.fillRect(4 + x * 10, 4 + y * 8, 6, 5);
+    }
+  }
+  const t = tex(c);
+  t.magFilter = THREE.NearestFilter;
+  return (cache.windows = t);
+}
+
+/** The lit window of the "quiet year" room, with a silhouette at a desk. */
+export function roomWindowTexture() {
+  if (cache.roomWindow) return cache.roomWindow;
+  const [c, g] = makeCanvas(256, 200);
+  const grd = g.createLinearGradient(0, 0, 0, 200);
+  grd.addColorStop(0, '#ffd998');
+  grd.addColorStop(1, '#ff9f5a');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 256, 200);
+  // screen glow
+  const sg = g.createRadialGradient(150, 130, 0, 150, 130, 70);
+  sg.addColorStop(0, 'rgba(160,210,255,0.9)');
+  sg.addColorStop(1, 'rgba(160,210,255,0)');
+  g.fillStyle = sg;
+  g.fillRect(0, 0, 256, 200);
+  // silhouette: head, shoulders, desk, laptop
+  g.fillStyle = '#2a1424';
+  g.beginPath();
+  g.arc(92, 96, 22, 0, Math.PI * 2);
+  g.fill();
+  g.beginPath();
+  g.moveTo(48, 200);
+  g.quadraticCurveTo(50, 126, 92, 122);
+  g.quadraticCurveTo(134, 126, 138, 200);
+  g.fill();
+  g.fillRect(0, 160, 256, 40);
+  g.fillRect(140, 118, 52, 42);
+  // window cross bars
+  g.fillStyle = '#3a2238';
+  g.fillRect(124, 0, 8, 200);
+  g.fillRect(0, 96, 256, 6);
+  return (cache.roomWindow = tex(c));
+}
+
+// ------------------------------------------------------------- memory cards
+/** Paper and film grain, painted once and reused by every print (it used to cost ~4000 draws per print). */
+const grains = {};
+function grainLayer(kind, W, H) {
+  const key = `${kind}${W}x${H}`;
+  if (grains[key]) return grains[key];
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const g = c.getContext('2d');
+  const r = rng(kind === 'paper' ? 11 : 23);
+  if (kind === 'paper') {
+    for (let i = 0; i < 1400; i++) {
+      g.fillStyle = `rgba(110,90,60,${r() * 0.05})`;
+      g.fillRect(r() * W, r() * H, 1.5, 1.5);
+    }
+  } else {
+    for (let i = 0; i < 2600; i++) {
+      g.fillStyle = r() > 0.5 ? `rgba(255,255,255,${r() * 0.07})` : `rgba(0,0,0,${r() * 0.07})`;
+      g.fillRect(r() * W, r() * H, 1.2, 1.2);
+    }
+  }
+  grains[key] = c;
+  return c;
+}
+
+export function drawMemoryCard(canvas, mem, palette, img, scale = 1) {
+  const W = 512;
+  const H = 640;
+  // the layout is in 512×640 units; `scale` paints it sharper (photo and text)
+  if (canvas.width !== Math.round(W * scale)) canvas.width = Math.round(W * scale);
+  if (canvas.height !== Math.round(H * scale)) canvas.height = Math.round(H * scale);
+  const g = canvas.getContext('2d');
+  g.setTransform(scale, 0, 0, scale, 0, 0);
+  g.imageSmoothingQuality = 'high';
+  g.fillStyle = '#ece4d3';
+  g.fillRect(0, 0, W, H);
+  const r = rng(hashString(mem.id));
+  g.drawImage(grainLayer('paper', W, H), 0, 0);
+  const px = 30;
+  const py = 30;
+  const pw = W - 60;
+  const ph = W - 60;
+  if (img) {
+    const s = Math.max(pw / img.width, ph / img.height);
+    const w = img.width * s;
+    const h = img.height * s;
+    g.save();
+    g.beginPath();
+    g.rect(px, py, pw, ph);
+    g.clip();
+    g.drawImage(img, px + (pw - w) / 2, py + (ph - h) / 2, w, h);
+    g.restore();
+  } else {
+    drawPlaceholder(g, px, py, pw, ph, mem, palette, r);
+  }
+  g.strokeStyle = 'rgba(0,0,0,0.18)';
+  g.lineWidth = 2;
+  g.strokeRect(px, py, pw, ph);
+  // several photos in this frame: a small paper tag in the corner
+  const count = mem.images ? mem.images.length : 0;
+  if (count > 1) {
+    const label = `1 / ${count}`;
+    g.font = '600 20px "JetBrains Mono", monospace';
+    const tw = g.measureText(label).width + 26;
+    g.fillStyle = 'rgba(30, 22, 16, 0.72)';
+    g.beginPath();
+    g.roundRect ? g.roundRect(px + pw - tw - 14, py + 14, tw, 36, 18) : g.rect(px + pw - tw - 14, py + 14, tw, 36);
+    g.fill();
+    g.fillStyle = '#f7f1e5';
+    g.textAlign = 'center';
+    g.fillText(label, px + pw - tw / 2 - 14, py + 39);
+  }
+
+  g.textAlign = 'center';
+  g.fillStyle = '#3b3027';
+  g.font = '500 44px "Caveat", cursive';
+  g.fillText(mem.title || mem.month || '', W / 2, py + ph + 64);
+  g.font = '500 19px "JetBrains Mono", monospace';
+  g.fillStyle = 'rgba(43,38,32,0.55)';
+  const when = mem.month ? `${mem.month.toUpperCase()} · ${mem.year}` : `CHAPTER ${mem.chapter} · ${mem.year}`;
+  g.fillText(mem.place ? `${mem.place.toUpperCase()} · ${when}` : when, W / 2, py + ph + 102);
+}
+
+function drawPlaceholder(g, x, y, w, h, mem, [c1, c2], r) {
+  // muted, film-like colour: desaturate each palette colour and soften it
+  const mute = (hex, k = 0.55) => {
+    const c = parseInt(hex.slice(1), 16);
+    const R = c >> 16, G = (c >> 8) & 255, B = c & 255;
+    const L = 0.3 * R + 0.59 * G + 0.11 * B;
+    const m = (v) => Math.round((v + (L - v) * k) * 0.92 + 14);
+    return `rgb(${m(R)},${m(G)},${m(B)})`;
+  };
+  g.save();
+  g.beginPath();
+  g.rect(x, y, w, h);
+  g.clip();
+  const grd = g.createLinearGradient(x, y, x, y + h);
+  grd.addColorStop(0, mute(c1));
+  grd.addColorStop(1, mute(c2));
+  g.fillStyle = grd;
+  g.fillRect(x, y, w, h);
+  // a soft light leak, like old film
+  const leak = g.createRadialGradient(x + w * 0.82, y + h * 0.12, 0, x + w * 0.82, y + h * 0.12, w * 0.75);
+  leak.addColorStop(0, 'rgba(255,226,196,0.38)');
+  leak.addColorStop(1, 'rgba(255,226,196,0)');
+  g.fillStyle = leak;
+  g.fillRect(x, y, w, h);
+  // grain
+  g.drawImage(grainLayer('film', w, h), x, y);
+  // vignette
+  const v = g.createRadialGradient(x + w / 2, y + h / 2, w * 0.25, x + w / 2, y + h / 2, w * 0.75);
+  v.addColorStop(0, 'rgba(0,0,0,0)');
+  v.addColorStop(1, 'rgba(20,12,8,0.32)');
+  g.fillStyle = v;
+  g.fillRect(x, y, w, h);
+  g.restore();
+  g.textAlign = 'center';
+  g.fillStyle = 'rgba(255,250,242,0.88)';
+  g.font = 'italic 400 64px "Cormorant Garamond", serif';
+  g.fillText(mem.month || String(mem.year), x + w / 2, y + h / 2 + 14);
+  g.fillStyle = 'rgba(255,250,242,0.5)';
+  g.fillRect(x + w / 2 - 22, y + h / 2 + 38, 44, 1);
+  g.font = '500 11px "JetBrains Mono", monospace';
+  g.fillStyle = 'rgba(255,250,242,0.62)';
+  const label = mem.future ? 'STILL BEING WRITTEN' : mem.month ? String(mem.year) : mem.empty ? 'A SPACE FOR ANOTHER MEMORY' : 'A PHOTOGRAPH FROM THIS YEAR';
+  g.fillText(label.split('').join(' '), x + w / 2, y + h / 2 + 64);
+}
