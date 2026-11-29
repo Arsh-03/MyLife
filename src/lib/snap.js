@@ -12,6 +12,7 @@ import { scroll, smooth, qToPage } from '../store';
 import { ROAD } from '../world/layout';
 import { stops } from './film';
 import { isFilmPlaying } from './film';
+import { isMobile } from './device';
 
 let list = null;
 const stopList = () => list || (list = stops().map((s) => s.q));
@@ -28,14 +29,14 @@ function glideTo(q) {
   const max = document.documentElement.scrollHeight - innerHeight;
   gliding = true;
   l.scrollTo(qToPage(q) * max, {
-    duration: 1.15,
+    duration: isMobile ? 0.65 : 1.15,
     force: true,
     onComplete: () => {
       gliding = false;
       settledAt = q;
     },
   });
-  setTimeout(() => (gliding = false), 1500);
+  setTimeout(() => (gliding = false), isMobile ? 800 : 1500);
 }
 
 /** The photo to settle on, from where the scroll stopped and the way it was going. */
@@ -65,7 +66,7 @@ function onScroll() {
     const t = target(q, settledAt);
     if (t != null && Math.abs(t - q) > 0.00005 && inYears(t)) glideTo(t);
     else settledAt = q;
-  }, 160);
+  }, isMobile ? 260 : 160);
 }
 
 function onKey(e) {

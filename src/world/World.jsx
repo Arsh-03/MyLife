@@ -23,6 +23,10 @@ import { Heart } from './Heart';
 
 /** A quiet film finish: soft glow, gently muted colour, a warm tone, fine grain. */
 function Effects({ lowFx, sun }) {
+  // Mobile GPUs struggle with heavy multi-pass postprocessing (Bloom, Noise, SMAA).
+  // Bypassing EffectComposer on mobile allows native hardware antialiasing, keeps full resolution,
+  // and eliminates the lag and noisy grain for a crisp, smooth 60fps experience!
+  if (isMobile) return null;
   return (
     <EffectComposer multisampling={0} disableNormalPass>
       {/* soft contact shadows where things meet the ground and each other */}

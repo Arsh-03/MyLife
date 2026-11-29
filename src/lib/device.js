@@ -14,10 +14,10 @@ export const isLowEnd = isMobile || (navigator.hardwareConcurrency || 8) <= 4 ||
 
 /** Render resolution: start at, and never drop below (anything under the screen's real pixels looks blurred). */
 const native = typeof devicePixelRatio !== 'undefined' ? devicePixelRatio : 1;
-export const MAX_DPR = isMobile ? Math.min(native, 1.6) : Math.min(native, 2);
-export const MIN_DPR = isMobile ? Math.min(native, 1.25) : Math.min(native, 1);
-/** Photo prints are painted at this multiple of 512×640. */
-export const PRINT_SCALE = isMobile ? 1.25 : 1.5;
+export const MAX_DPR = isMobile ? Math.min(native, 2.0) : Math.min(native, 2.0);
+export const MIN_DPR = isMobile ? Math.min(native, 1.5) : Math.min(native, 1.0);
+/** Photo prints are painted at this multiple of 512×640. Sharper on phones for crystal clear reading. */
+export const PRINT_SCALE = isMobile ? 1.6 : 1.5;
 
 /** Becomes true once every shader has been compiled ahead of time (see Warmup in World.jsx). */
 export const warm = { ready: false, listeners: new Set() };
@@ -34,12 +34,12 @@ export function setWarm() {
 }
 
 /**
- * Vertical field of view for this screen. Portrait phones get a wider one,
- * so the road, the scenery and the photographs at its side still fit.
+ * Vertical field of view for this screen. Portrait phones get a tailored angle
+ * so the road, the scenery and the photographs are clear, cinematic and not stretched wide.
  */
 export function baseFov(aspect) {
   if (aspect >= 1) return 55;
-  const want = 50; // horizontal degrees we'd like to see
+  const want = 45; // horizontal degrees for portrait phones
   const v = (2 * Math.atan(Math.tan((want * Math.PI) / 360) / aspect) * 180) / Math.PI;
-  return Math.min(Math.max(v, 55), 82);
+  return Math.min(Math.max(v, 55), 68);
 }

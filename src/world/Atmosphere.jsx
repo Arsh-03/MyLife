@@ -36,14 +36,15 @@ export function CameraRig() {
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const prev = scroll.current;
-    // Lenis already glides the page scroll, so only a light extra smoothing here
-    scroll.current = THREE.MathUtils.damp(scroll.current, scroll.target, 7, dt);
+    // Faster damping on mobile so touch gestures feel direct and responsive rather than lagging behind
+    const dampRate = isMobile ? 16 : 8;
+    scroll.current = THREE.MathUtils.damp(scroll.current, scroll.target, dampRate, dt);
     if (Math.abs(scroll.current - scroll.target) < 1e-5) scroll.current = scroll.target;
     scroll.velocity = (scroll.current - prev) / Math.max(dt, 1e-4);
     const p = scroll.current;
     const t = state.clock.elapsedTime;
 
-    scroll.lake = THREE.MathUtils.damp(scroll.lake, scroll.lakeTarget, 7, dt);
+    scroll.lake = THREE.MathUtils.damp(scroll.lake, scroll.lakeTarget, dampRate, dt);
     if (Math.abs(scroll.lake - scroll.lakeTarget) < 1e-5) scroll.lake = scroll.lakeTarget;
 
     if (scroll.lake > 0 && p <= ROAD.q1 + 0.0005) {
