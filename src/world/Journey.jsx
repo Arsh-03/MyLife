@@ -22,6 +22,15 @@ import { sfx, playWebThwip } from '../lib/audio';
 import { WindDrift, PathLitter, Garden, GARDENS, shakeTree, bubbleBurst } from './Nature';
 import { mergeGeometries as mergeG } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { StableLight } from './StableLight';
+import {
+  PokemonEncounter,
+  SchoolFootball,
+  SpeedCubeDesk,
+  NightRoomGaming,
+  TributeLanterns,
+  FarewellEaselAndShirt,
+  ChessFeverTable,
+} from './YearInteractables';
 
 /* ====================================================================== core */
 
@@ -2643,9 +2652,16 @@ function Season({ s, kind, from, to }) {
   );
 }
 
-/** The people in each year's story. */
+/** The people and thematic interactables in each year's story. */
 const MOMENTS = {
   2012: (s) => <SwingingHero s={s} />,
+  2017: (s) => <PokemonEncounter s={s} />,
+  2018: (s) => <SchoolFootball s={s} />,
+  2019: (s) => <SpeedCubeDesk s={s} />,
+  2020: (s) => <NightRoomGaming s={s} />,
+  2021: (s) => <TributeLanterns s={s} />,
+  2022: (s) => <FarewellEaselAndShirt s={s} />,
+  2023: (s) => <ChessFeverTable s={s} />,
 };
 
 function Year({ s }) {
