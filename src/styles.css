@@ -157,7 +157,7 @@ body {
 .age-main .unit { font-family: var(--mono); font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-soft); margin-right: 14px; }
 .age-clock { font-family: var(--mono); font-size: clamp(22px, 2.6vw, 34px); letter-spacing: 0.12em; margin-top: 6px; font-variant-numeric: tabular-nums; }
 .ecg { width: min(360px, 70vw); height: 34px; margin: 14px auto 6px; display: block; }
-.ecg path, .intro-ecg path {
+.ecg path {
   fill: none;
   stroke: var(--accent);
   stroke-width: 2;
@@ -243,10 +243,8 @@ body {
   font-size: clamp(56px, 11vw, 150px); line-height: 0.92; letter-spacing: -0.02em;
 }
 .intro h1 em { color: var(--accent); }
-.intro-ecg { width: min(520px, 80vw); height: 52px; margin: 22px auto 18px; display: block; }
-.intro-copy { font-family: var(--serif); font-style: italic; font-size: clamp(17px, 1.8vw, 22px); color: var(--ink-soft); line-height: 1.5; margin: 0 0 34px; }
-.intro-actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; opacity: 0.25; transition: opacity 0.8s; }
-.intro-actions.ready { opacity: 1; }
+.intro-copy { font-family: var(--serif); font-style: italic; font-size: clamp(17px, 1.8vw, 22px); color: var(--ink-soft); line-height: 1.5; margin: 0 0 26px; }
+.intro-actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; opacity: 1; }
 
 .btn {
   font-family: var(--mono); font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase;
@@ -644,10 +642,9 @@ body {
 /* ------------------------------------------------------------ film mode + age */
 .intro-film {
   margin-top: 18px; background: none; border: 0; color: inherit; font-family: var(--mono); font-size: 12px; letter-spacing: 0.22em;
-  text-transform: uppercase; opacity: 0; cursor: pointer; transition: opacity 0.8s 0.3s, letter-spacing 0.3s;
+  text-transform: uppercase; opacity: 0.75; cursor: pointer; transition: opacity 0.3s, letter-spacing 0.3s;
 }
-.intro-film.ready { opacity: 0.75; }
-.intro-film.ready:hover { opacity: 1; letter-spacing: 0.26em; }
+.intro-film:hover { opacity: 1; letter-spacing: 0.26em; }
 .intro-film span { display: inline-block; margin-right: 8px; font-size: 10px; transform: translateY(-1px); }
 .film-btn {
   display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border: 0; background: none; color: inherit; cursor: pointer;
@@ -761,14 +758,116 @@ body {
 .age-actions { align-items: center; margin-top: 18px; } .age-actions .btn { margin: 0; }
 
 /* ------------------------------------------------------------ loading: a heartbeat while the book opens */
-.intro-loading {
-  display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 22px; height: 0; overflow: visible;
-  font-family: var(--serif); font-style: italic; font-size: 18px; opacity: 0.8; animation: fadeIn 1.2s both;
+.intro-ecg-wrap {
+  width: min(520px, 85vw);
+  height: 52px;
+  margin: 18px auto 16px;
+  position: relative;
 }
-.intro-heart { color: #e2455a; font-style: normal; font-size: 20px; animation: introBeat 1.05s ease-in-out infinite; }
-@keyframes introBeat { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.32); } 24% { transform: scale(1.05); } 36% { transform: scale(1.22); } }
-.intro.is-loading .intro-ecg path { stroke-dasharray: 700; animation: ecgTrace 1.05s linear infinite; }
-@keyframes ecgTrace { from { stroke-dashoffset: 700; } to { stroke-dashoffset: 0; } }
+.intro-ecg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.intro-ecg-bg {
+  fill: none;
+  stroke: rgba(226, 69, 90, 0.18);
+  stroke-width: 1.5;
+}
+.intro-ecg-pulse {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.2;
+  stroke-dasharray: 140 500;
+  animation: ecgSweep 2.2s linear infinite;
+  filter: drop-shadow(0 0 8px rgba(255, 59, 74, 0.85));
+}
+@keyframes ecgSweep {
+  from { stroke-dashoffset: 640; }
+  to { stroke-dashoffset: -640; }
+}
+
+.intro-slot {
+  min-height: 125px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+.intro-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 10px 0;
+  animation: fadeIn 0.8s ease both;
+}
+.intro-loading-heart {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.intro-heart {
+  color: #ff3b4a;
+  font-style: normal;
+  font-size: 24px;
+  filter: drop-shadow(0 0 10px rgba(255, 59, 74, 0.7));
+  animation: introBeat 1.1s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+}
+@keyframes introBeat {
+  0% { transform: scale(1); }
+  14% { transform: scale(1.3); }
+  28% { transform: scale(1.05); }
+  42% { transform: scale(1.22); }
+  70% { transform: scale(1); }
+  100% { transform: scale(1); }
+}
+.intro-loading-text {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(16px, 1.6vw, 19px);
+  color: #eed9c4;
+  letter-spacing: 0.02em;
+  opacity: 0.9;
+  text-shadow: 0 0 14px rgba(255, 170, 100, 0.4);
+}
+.intro-bar-track {
+  width: min(220px, 60vw);
+  height: 3px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  overflow: hidden;
+  position: relative;
+  margin-top: 4px;
+}
+.intro-bar-glow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, #ff3b4a, #ffb347, transparent);
+  border-radius: 999px;
+  animation: introProgress 1.6s ease-in-out infinite;
+}
+@keyframes introProgress {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(350%); }
+}
+
+.intro-ready-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  animation: introSlideUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes introSlideUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 
 /* ------------------------------------------------------------ voice notes */
 .voice-note {
