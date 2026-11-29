@@ -9,48 +9,9 @@ import { fetchLanterns, sendLantern } from '../lib/visit';
   one to read it.
 */
 
-/** The lanterns already in the sky, rising slowly and on a loop. */
-export function LanternSky({ visible }) {
-  const [list, setList] = useState([]);
-  const [open, setOpen] = useState(-1);
-  useEffect(() => {
-    if (visible && !list.length) fetchLanterns().then((l) => setList(l.slice(-40)));
-  }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
-  const placed = useMemo(
-    () =>
-      list.map((l, i) => {
-        const r = (n) => {
-          const x = Math.sin((i + 1) * 12.9898 + n * 78.233) * 43758.5453;
-          return x - Math.floor(x);
-        };
-        return { ...l, left: 6 + r(1) * 88, delay: -r(2) * 40, dur: 34 + r(3) * 22, size: 0.75 + r(4) * 0.5 };
-      }),
-    [list]
-  );
-  if (!placed.length) return null;
-  return (
-    <div className={`lantern-sky ${visible ? 'on' : ''}`} aria-label="Lanterns left by visitors">
-      {placed.map((l, i) => (
-        <button
-          key={i}
-          className={`lantern ${open === i ? 'open' : ''}`}
-          style={{ left: `${l.left}%`, animationDelay: `${l.delay}s`, animationDuration: `${l.dur}s`, '--s': l.size }}
-          onClick={() => setOpen(open === i ? -1 : i)}
-          onMouseEnter={() => setOpen(i)}
-          onMouseLeave={() => setOpen(-1)}
-          aria-label={`A lantern${l.name ? ` from ${l.name}` : ''}: ${l.message}`}
-        >
-          <span className="lantern-body" />
-          {open === i && (
-            <span className="lantern-note">
-              {l.message}
-              {l.name && <em>{l.name}</em>}
-            </span>
-          )}
-        </button>
-      ))}
-    </div>
-  );
+/** The lanterns in the scene show the messages in the 3D world. */
+export function LanternSky() {
+  return null;
 }
 
 /** "Leave a lantern": a few words, a name if you like, and let it go. */
@@ -67,6 +28,11 @@ export function LeaveLantern({ onOpenLetters }) {
     try {
       await sendLantern(name.trim(), message.trim());
       setState('sent');
+      window.dispatchEvent(
+        new CustomEvent('sb-new-lantern', {
+          detail: { name: name.trim(), message: message.trim() },
+        })
+      );
     } catch (err) {
       setError(err instanceof TypeError ? 'Lanterns can’t be sent from this copy of the site yet.' : err.message);
       setState('error');

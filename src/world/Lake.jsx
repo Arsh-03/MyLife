@@ -95,10 +95,6 @@ function Dock() {
     <group>
       {planks}
       {posts}
-      {/* a lantern on the last post, lit for you */}
-      <sprite position={[x + 1.4, LAKE.y + 1.6, ROAD.z1 - 6.5]} scale={[2.4, 2.4, 1]}>
-        <spriteMaterial map={glowTexture()} color="#ffb060" transparent blending={THREE.AdditiveBlending} depthWrite={false} />
-      </sprite>
     </group>
   );
 }
@@ -374,61 +370,128 @@ function Meteors() {
 }
 
 // ------------------------------------------------------------------ the message lanterns
+const DEFAULT_WISHES = [
+  { message: 'May every path you walk be lit by wonder.', name: 'Maya' },
+  { message: 'To all the quiet moments that shaped who we are.', name: 'Elena' },
+  { message: 'Still beating, still learning, still here.', name: 'Arsh' },
+  { message: 'For the dreams we held onto and the ones ahead.', name: 'Leo' },
+  { message: 'Thank you for sharing your journey with us.', name: 'Sarah' },
+  { message: 'No matter how dark the night, the stars remain.', name: 'Kael' },
+  { message: 'Here’s to every laugh that echoed through the years.', name: 'A Friend' },
+  { message: 'Keep wandering, the most beautiful view is ahead.', name: 'Mira' },
+  { message: 'A light for every milestone, a blessing for each step.', name: 'Noah' },
+  { message: 'Until our stories meet again across the water.', name: 'Lucas' },
+  { message: 'Peace to your mind, warmth to your heart.', name: 'Aria' },
+  { message: 'You made it through every storm to see this sky.', name: 'Rowan' },
+];
+
 /**
- * The wishes visitors left at the end, each carried by its own lantern floating
- * low beside the boat's way. Every message can be read as you come toward it,
- * several at a time, and fades once you've passed.
+ * The wishes visitors left at the end, each carried by its own lantern drifting
+ * through the starry sky above the lake. Every message can be read as you journey
+ * across the water, swaying gently in the night breeze among the stars.
  */
 function MessageLanterns() {
   const [list, setList] = useState([]);
+  const [pinnedIndex, setPinnedIndex] = useState(-1);
   const group = useRef();
   const refs = useRef([]);
   const notes = useRef([]);
   const mat = useMemo(() => singleLanternMaterial(), []);
+
   useEffect(() => {
-    fetchLanterns().then((l) => setList(l.slice(-30)));
+    fetchLanterns()
+      .then((l) => {
+        if (Array.isArray(l) && l.length > 0) {
+          setList(l.slice(-30));
+        } else {
+          setList(DEFAULT_WISHES);
+        }
+      })
+      .catch(() => setList(DEFAULT_WISHES));
   }, []);
+
+  useEffect(() => {
+    const handleNew = (e) => {
+      if (e.detail?.message) {
+        setList((prev) => [e.detail, ...(prev.length ? prev : DEFAULT_WISHES)].slice(0, 30));
+      }
+    };
+    window.addEventListener('sb-new-lantern', handleNew);
+    return () => window.removeEventListener('sb-new-lantern', handleNew);
+  }, []);
+
+  const items = list.length > 0 ? list : DEFAULT_WISHES;
+
   const placed = useMemo(
     () =>
-      list.map((l, i) => {
-        const t = 0.1 + ((i + 0.5) / list.length) * 0.72;
+      items.map((l, i) => {
+        const t = 0.04 + (i / Math.max(items.length - 1, 1)) * 0.82;
         const c = lakeCam(t);
-        const side = i % 2 ? 1 : -1;
-        return { ...l, base: [c.pos[0] + side * (5 + (i % 3) * 1.6), LAKE.y + 1.6 + (Math.floor(i / 2) % 3) * 1.3, c.pos[2] - 18], ph: i * 1.7 };
+        const side = i % 2 === 0 ? -1 : 1;
+        const xSpread = side * (4.2 + (i % 3) * 2.8 + ((i * 7) % 5) * 0.9);
+        const yHeight = LAKE.y + 6.0 + (i % 4) * 3.4 + ((i * 3) % 5) * 1.2;
+        const zPos = c.pos[2] - 14 - (i % 3) * 5;
+        return {
+          ...l,
+          base: [c.pos[0] + xSpread, yHeight, zPos],
+          ph: (i * 1.9) % (Math.PI * 2),
+          seed: ((i * 37) % 100) / 100,
+        };
       }),
-    [list]
+    [items]
   );
+
   useFrame(({ clock, camera }) => {
-    const on = lakeFade() > 0.01 && (scroll.lake > 0.02 || scroll.current > ROAD.q1);
-    group.current.visible = on;
-    if (!on) return;
+    const show = Math.max(THREE.MathUtils.smoothstep(scroll.lake, 0.0, 0.15), approach() * 0.7) * lakeFade();
+    group.current.visible = show > 0.005;
+    if (!group.current.visible) return;
     const t = clock.elapsedTime;
     const away = riseAway();
     placed.forEach((p, i) => {
       const m = refs.current[i];
-      if (m) m.position.set(p.base[0] + Math.sin(t * 0.4 + p.ph) * 0.3, p.base[1] + Math.sin(t * 0.7 + p.ph) * 0.25 + away * 0.6, p.base[2]);
+      if (m) {
+        const swayX = Math.sin(t * 0.35 + p.ph) * 1.4;
+        const swayZ = Math.cos(t * 0.25 + p.ph) * 0.9;
+        const rise = (t * 0.28 + p.seed * 20) % 20;
+        m.position.set(p.base[0] + swayX, p.base[1] + rise + away * 0.8, p.base[2] + swayZ);
+        m.rotation.set(Math.sin(t * 0.5 + p.ph) * 0.05, 0, Math.cos(t * 0.4 + p.ph) * 0.05);
+      }
       const n = notes.current[i];
       if (n && m) {
-        // readable over the last stretch before you reach it, until you pass
-        const ahead = camera.position.z - m.position.z;
-        const o = (1 - THREE.MathUtils.smoothstep(ahead, 20, 34)) * THREE.MathUtils.smoothstep(ahead, 2, 7) * lakeFade();
-        n.style.opacity = o.toFixed(3);
-        n.style.visibility = o > 0.01 ? 'visible' : 'hidden';
+        if (pinnedIndex === i) {
+          n.style.opacity = '1.000';
+          n.style.visibility = 'visible';
+        } else {
+          const ahead = camera.position.z - m.position.z;
+          const o = (1 - THREE.MathUtils.smoothstep(ahead, 40, 68)) * THREE.MathUtils.smoothstep(ahead, 0.8, 6.0) * show;
+          n.style.opacity = o.toFixed(3);
+          n.style.visibility = o > 0.01 ? 'visible' : 'hidden';
+        }
       }
     });
   });
+
   return (
     <group ref={group}>
       {placed.map((p, i) => (
         <group key={i} ref={(el) => (refs.current[i] = el)} position={p.base}>
-          <mesh geometry={lanternGeo} material={mat} scale={1.15} />
-          <sprite position={[0, 0.3, 0]} scale={[3.4, 3.4, 1]}>
-            <spriteMaterial map={glowTexture()} color="#ff9a3c" transparent opacity={0.55} blending={THREE.AdditiveBlending} depthWrite={false} />
+          <mesh geometry={lanternGeo} material={mat} scale={1.25} />
+          <sprite position={[0, 0.4, 0]} scale={[2.0, 2.0, 1]}>
+            <spriteMaterial map={glowTexture()} color="#ff9a3c" transparent opacity={0.35} blending={THREE.AdditiveBlending} depthWrite={false} />
           </sprite>
-          <Html center position={[0, 2.1, 0]} zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
-            <div className="lake-note" ref={(el) => (notes.current[i] = el)} style={{ opacity: 0, visibility: 'hidden' }}>
-              {p.message}
-              {p.name && <em>{p.name}</em>}
+          <mesh position={[0, -0.35, 0]}>
+            <cylinderGeometry args={[0.012, 0.012, 0.7, 4]} />
+            <meshBasicMaterial color="#ffc070" transparent opacity={0.65} />
+          </mesh>
+          <Html center position={[0, -1.2, 0]} zIndexRange={[10, 0]} style={{ pointerEvents: 'auto' }}>
+            <div
+              className={`lake-note ${pinnedIndex === i ? 'pinned' : ''}`}
+              ref={(el) => (notes.current[i] = el)}
+              onClick={() => setPinnedIndex(pinnedIndex === i ? -1 : i)}
+              style={{ opacity: 0, visibility: 'hidden' }}
+            >
+              <div className="lake-note-body">“{p.message}”</div>
+              {p.name && <div className="lake-note-author">— {p.name}</div>}
             </div>
           </Html>
         </group>
