@@ -29,23 +29,61 @@ function glideTo(q) {
   const max = document.documentElement.scrollHeight - innerHeight;
   gliding = true;
   l.scrollTo(qToPage(q) * max, {
-    duration: isMobile ? 0.9 : 1.15,
+    duration: isMobile ? 0.75 : 0.95,
     force: true,
     onComplete: () => {
       gliding = false;
       settledAt = q;
     },
   });
-  setTimeout(() => (gliding = false), isMobile ? 1100 : 1500);
+  setTimeout(() => (gliding = false), isMobile ? 850 : 1100);
 }
 
 /** The photo to settle on, from where the scroll stopped and the way it was going. */
 function target(q, from) {
   const s = stopList();
+  if (!s || !s.length) return null;
   const forward = from == null || q >= from;
-  if (forward) return s.find((x) => x >= q - 0.0003) ?? null;
-  for (let i = s.length - 1; i >= 0; i--) if (s[i] <= q + 0.0003) return s[i];
-  return null;
+
+  if (from == null) {
+    if (forward) return s.find((x) => x >= q - 0.0003) ?? s[0];
+    for (let i = s.length - 1; i >= 0; i--) if (s[i] <= q + 0.0003) return s[i];
+    return s[0];
+  }
+
+  // Find the stop where the user was last settled
+  let fromIdx = s.findIndex((x) => Math.abs(x - from) < 0.0008);
+  if (fromIdx === -1) {
+    let bestDist = Infinity;
+    s.forEach((x, i) => {
+      const d = Math.abs(x - from);
+      if (d < bestDist) {
+        bestDist = d;
+        fromIdx = i;
+      }
+    });
+  }
+
+  // Maximum stops to advance in a single flick/scroll (never skip whole chapters)
+  const maxStep = isMobile ? 1 : 2;
+
+  if (forward) {
+    let rawIdx = s.findIndex((x) => x >= q - 0.0003);
+    if (rawIdx === -1) rawIdx = s.length - 1;
+    const targetIdx = Math.min(s.length - 1, Math.max(fromIdx + 1, Math.min(fromIdx + maxStep, rawIdx)));
+    return s[targetIdx];
+  } else {
+    let rawIdx = -1;
+    for (let i = s.length - 1; i >= 0; i--) {
+      if (s[i] <= q + 0.0003) {
+        rawIdx = i;
+        break;
+      }
+    }
+    if (rawIdx === -1) rawIdx = 0;
+    const targetIdx = Math.max(0, Math.min(fromIdx - 1, Math.max(fromIdx - maxStep, rawIdx)));
+    return s[targetIdx];
+  }
 }
 
 function onScroll() {
@@ -66,7 +104,7 @@ function onScroll() {
     const t = target(q, settledAt);
     if (t != null && Math.abs(t - q) > 0.00005 && inYears(t)) glideTo(t);
     else settledAt = q;
-  }, isMobile ? 320 : 160);
+  }, isMobile ? 180 : 120);
 }
 
 function onKey(e) {

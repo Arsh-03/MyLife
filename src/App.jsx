@@ -85,10 +85,10 @@ export default function App() {
   // Lenis: buttery smooth page scrolling (wheel, trackpad and keyboard)
   useEffect(() => {
     const lenis = new Lenis({
-      duration: isMobile ? 1.0 : 1.25,
-      easing: (t) => 1 - Math.pow(1 - t, isMobile ? 2.8 : 3.2),
-      wheelMultiplier: 0.9,
-      touchMultiplier: isMobile ? 1.25 : 1.4,
+      duration: isMobile ? 1.0 : 1.2,
+      easing: (t) => 1 - Math.pow(1 - t, 3.0),
+      wheelMultiplier: 0.45,
+      touchMultiplier: 0.6,
       smoothWheel: true,
       // panels with their own scrolling (developer mode, letters, photo viewer, dialogs):
       // Lenis must leave their wheel/touch events alone, or they can't scroll

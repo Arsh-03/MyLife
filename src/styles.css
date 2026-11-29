@@ -21,7 +21,6 @@ html, body {
   padding: 0;
   background: #000;
   color: var(--ink);
-  -webkit-overflow-scrolling: touch;
 }
 html.locked, html.locked body { overflow: hidden; }
 body {
