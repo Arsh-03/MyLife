@@ -195,6 +195,7 @@ export function startAudio() {
   trackGain.gain.value = 0;
   trackGain.connect(musicGain);
   music = new Audio();
+  music.crossOrigin = 'anonymous';
   music.loop = TRACKS.length === 1;
   music.preload = 'auto';
   music.addEventListener('canplay', () => {

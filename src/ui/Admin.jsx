@@ -9,6 +9,7 @@ import { seal, unseal, sealFile, openFile, isPrivateFile } from '../lib/lock';
 import { jumpTo } from '../store';
 import { uploadSupabaseMemory } from '../lib/supabase';
 import { VoiceLetterModal } from './VoiceLetterModal';
+import { SongSearchModal } from './SongSearchModal';
 
 /*
   DEVELOPER MODE
@@ -480,6 +481,7 @@ function LetterEditor({ d, setD, token, onDelete }) {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState('');
   const [showVoiceModal, setShowVoiceModal] = useState(false);
+  const [showSongSearch, setShowSongSearch] = useState(false);
   const P = d._plain;
   const setP = (patch) => setD({ ...d, _plain: { ...P, ...patch } });
 
@@ -607,7 +609,10 @@ function LetterEditor({ d, setD, token, onDelete }) {
           </button>
         </div>
       ) : (
-        <div className="ad-row">
+        <div className="ad-row wrap">
+          <button type="button" className="ad-voice-btn" style={{ marginLeft: 0 }} onClick={() => setShowSongSearch(true)}>
+            🔍 Search song online
+          </button>
           <FileButton
             label="Upload a song (mp3, m4a…)"
             accept="audio/*"
@@ -625,6 +630,14 @@ function LetterEditor({ d, setD, token, onDelete }) {
           <span className="ad-muted">No song: the background music keeps playing.</span>
         </div>
       )}
+
+      <SongSearchModal
+        isOpen={showSongSearch}
+        onClose={() => setShowSongSearch(false)}
+        mode="letter"
+        title={`Song for ${d.to || 'this letter'}`}
+        onSelect={(song) => setP({ song })}
+      />
 
       <h4>Voice note</h4>
       {P.voice?.src ? (
@@ -773,6 +786,7 @@ function Letters({ drafts, setDrafts, token }) {
 // ------------------------------------------------------------------ music
 function Music({ story, setStory, token }) {
   const [busy, setBusy] = useState(false);
+  const [showSongSearch, setShowSongSearch] = useState(false);
   const m = story.music || null;
   const vol = typeof m?.volume === 'number' ? m.volume : 0.85;
   // an older single song becomes the first track of the playlist
@@ -823,8 +837,11 @@ function Music({ story, setStory, token }) {
             </label>
           )}
           <div className="ad-row wrap">
+            <button type="button" className="ad-voice-btn" style={{ marginLeft: 0 }} onClick={() => setShowSongSearch(true)}>
+              🔍 Search & stream song
+            </button>
             <FileButton
-              label={tracks.length ? '+ Add songs' : 'Upload songs (MP3)'}
+              label={tracks.length ? '+ Upload more songs' : 'Upload songs (MP3)'}
               accept="audio/*"
               multiple
               busy={busy}
@@ -844,6 +861,14 @@ function Music({ story, setStory, token }) {
           <p className="ad-muted">Click “Save changes” at the top when you’re done. Visitors hear it after pressing “Begin with sound”.</p>
         </div>
       </section>
+
+      <SongSearchModal
+        isOpen={showSongSearch}
+        onClose={() => setShowSongSearch(false)}
+        mode="playlist"
+        title="Add Online Track to Background Playlist"
+        onSelect={(song) => save([...tracks, song])}
+      />
     </div>
   );
 }
