@@ -450,24 +450,16 @@ function MessageLanterns() {
 
   useFrame(({ clock, camera }) => {
     // Message lanterns and their note cards must strictly ONLY exist while actively sailing across Lantern Lake
-    const isLakeActive = onLake() && scroll.lake > 0.02 && scroll.lake < 0.94;
-    if (isLakeActive !== isOnLakeRef.current) {
-      isOnLakeRef.current = isLakeActive;
-      setIsOnLake(isLakeActive);
-    }
-
-    const show = isLakeActive
-      ? THREE.MathUtils.smoothstep(scroll.lake, 0.02, 0.16) * (1 - THREE.MathUtils.smoothstep(scroll.lake, 0.88, 0.94))
-      : 0;
-    const isVisible = show > 0.005;
-
-    if (group.current) {
-      group.current.visible = isVisible;
-    }
-
-    // If not on the lake or not visible, IMMEDIATELY hide and disable all HTML notes and unpin
-    if (!isVisible) {
+    const isLakeActive = onLake() && scroll.lake > 0.02 && scroll.lake < 0.95;
+    if (!isLakeActive) {
       if (pinnedIndex !== -1) setPinnedIndex(-1);
+      if (isOnLakeRef.current) {
+        isOnLakeRef.current = false;
+        setIsOnLake(false);
+      }
+      if (group.current) {
+        group.current.visible = false;
+      }
       notes.current.forEach((n) => {
         if (n) {
           n.style.opacity = '0';
@@ -477,6 +469,14 @@ function MessageLanterns() {
         }
       });
       return;
+    }
+
+    if (!isOnLakeRef.current) {
+      isOnLakeRef.current = true;
+      setIsOnLake(true);
+    }
+    if (group.current) {
+      group.current.visible = true;
     }
 
     const t = clock.elapsedTime;
@@ -514,13 +514,31 @@ function MessageLanterns() {
           n.style.display = 'block';
           n.style.pointerEvents = 'auto';
         } else {
+          // Distance from camera to lantern
           const ahead = camera.position.z - m.position.z;
-          const o = (1 - THREE.MathUtils.smoothstep(ahead, 40, 65)) * THREE.MathUtils.smoothstep(ahead, 0.5, 4.0) * show;
-          if (o > 0.02) {
-            n.style.opacity = o.toFixed(3);
-            n.style.visibility = 'visible';
-            n.style.display = 'block';
-            n.style.pointerEvents = 'auto';
+          const dx = camera.position.x - m.position.x;
+          const dy = camera.position.y - m.position.y;
+          const dist = Math.sqrt(ahead * ahead + dx * dx + dy * dy);
+
+          // Clear, solid, high-contrast readable message cards within viewing range
+          if (ahead > 0.8 && dist < 65) {
+            const nearFade = THREE.MathUtils.smoothstep(ahead, 0.8, 2.5);
+            const farFade = 1 - THREE.MathUtils.smoothstep(dist, 50, 65);
+            const factor = nearFade * farFade;
+
+            if (factor > 0.05) {
+              // Solid readable opacity (0.95 to 1.0)
+              const finalOpacity = Math.max(0.95, factor).toFixed(3);
+              n.style.opacity = finalOpacity;
+              n.style.visibility = 'visible';
+              n.style.display = 'block';
+              n.style.pointerEvents = 'auto';
+            } else {
+              n.style.opacity = '0';
+              n.style.visibility = 'hidden';
+              n.style.display = 'none';
+              n.style.pointerEvents = 'none';
+            }
           } else {
             n.style.opacity = '0';
             n.style.visibility = 'hidden';
