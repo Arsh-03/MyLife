@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { fetchLanterns, sendLantern } from '../lib/visit';
+import { isSpeechRecognitionSupported, createSpeechRecognizer } from '../lib/aiLetter';
 
 /*
   THE GUESTBOOK: lanterns at the end. Visitors write a few words and let a
@@ -21,6 +22,45 @@ export function LeaveLantern({ onOpenLetters }) {
   const [message, setMessage] = useState('');
   const [state, setState] = useState('idle'); // idle | sending | sent | error
   const [error, setError] = useState('');
+  const [listening, setListening] = useState(false);
+  const recognizerRef = useRef(null);
+
+  const toggleMic = () => {
+    if (listening) {
+      try {
+        recognizerRef.current?.stop();
+      } catch {
+        /* ignore */
+      }
+      setListening(false);
+      return;
+    }
+    const r = createSpeechRecognizer({
+      lang: 'en-IN',
+      onInterim: (text) => {
+        setMessage(text.slice(0, 20));
+      },
+      onFinal: (accumulated) => {
+        setMessage(accumulated.slice(0, 20));
+      },
+      onError: () => setListening(false),
+      onStateChange: (active) => setListening(active),
+    });
+    recognizerRef.current = r;
+    r?.start();
+  };
+
+  useEffect(() => {
+    if (!open && recognizerRef.current) {
+      try {
+        recognizerRef.current.stop();
+      } catch {
+        /* ignore */
+      }
+      setListening(false);
+    }
+  }, [open]);
+
   const send = async (e) => {
     e.preventDefault();
     if (message.trim().length < 2 || state === 'sending') return;
@@ -65,6 +105,16 @@ export function LeaveLantern({ onOpenLetters }) {
               onChange={(e) => setMessage(e.target.value)}
               autoFocus
             />
+            {isSpeechRecognitionSupported() && (
+              <button
+                type="button"
+                className={`lantern-voice-btn ${listening ? 'listening' : ''}`}
+                onClick={toggleMic}
+                title="Speak in Hinglish or English"
+              >
+                {listening ? '⏹' : '🎙️'}
+              </button>
+            )}
             <span className={`lantern-count ${message.length >= 18 ? 'warn' : ''}`}>
               {message.length} / 20
             </span>

@@ -8,6 +8,7 @@ import { content } from '../content';
 import { seal, unseal, sealFile, openFile, isPrivateFile } from '../lib/lock';
 import { jumpTo } from '../store';
 import { uploadSupabaseMemory } from '../lib/supabase';
+import { VoiceLetterModal } from './VoiceLetterModal';
 
 /*
   DEVELOPER MODE
@@ -478,6 +479,7 @@ function LetterEditor({ d, setD, token, onDelete }) {
   const [unlockAns, setUnlockAns] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState('');
+  const [showVoiceModal, setShowVoiceModal] = useState(false);
   const P = d._plain;
   const setP = (patch) => setD({ ...d, _plain: { ...P, ...patch } });
 
@@ -510,6 +512,17 @@ function LetterEditor({ d, setD, token, onDelete }) {
   return (
     <div className="ad-letter">
       <LetterMeta d={d} setD={setD} onDelete={onDelete} />
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 4, marginBottom: 2 }}>
+        <span className="ad-muted" style={{ fontSize: 12 }}>Draft Words</span>
+        <button
+          type="button"
+          className="ad-voice-btn"
+          onClick={() => setShowVoiceModal(true)}
+          title="Speak in Hinglish or English to structure this letter with AI"
+        >
+          🎙️✨ Voice to Letter AI
+        </button>
+      </div>
       <label className="ad-field">
         Greeting
         <input value={P.greeting} onChange={(e) => setP({ greeting: e.target.value })} />
@@ -522,6 +535,21 @@ function LetterEditor({ d, setD, token, onDelete }) {
         Sign-off
         <input value={P.signoff} onChange={(e) => setP({ signoff: e.target.value })} />
       </label>
+
+      <VoiceLetterModal
+        isOpen={showVoiceModal}
+        onClose={() => setShowVoiceModal(false)}
+        initialRecipient={d.to || ''}
+        initialText={(P.body || []).join('\n\n')}
+        title={`Voice Letter for ${d.to || 'this person'}`}
+        onApply={({ greeting, body, signoff }) => {
+          setP({
+            greeting: greeting || P.greeting,
+            body: body && body.length ? body : P.body,
+            signoff: signoff || P.signoff,
+          });
+        }}
+      />
 
       <h4>Photos in this letter</h4>
       <p className="ad-muted">
