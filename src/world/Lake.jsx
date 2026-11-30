@@ -393,6 +393,8 @@ const DEFAULT_WISHES = [
 function MessageLanterns() {
   const [list, setList] = useState([]);
   const [pinnedIndex, setPinnedIndex] = useState(-1);
+  const [isOnLake, setIsOnLake] = useState(false);
+  const isOnLakeRef = useRef(false);
   const group = useRef();
   const refs = useRef([]);
   const notes = useRef([]);
@@ -447,9 +449,36 @@ function MessageLanterns() {
   );
 
   useFrame(({ clock, camera }) => {
-    const show = Math.max(THREE.MathUtils.smoothstep(scroll.lake, 0.0, 0.15), approach() * 0.7) * lakeFade();
-    group.current.visible = show > 0.005;
-    if (!group.current.visible) return;
+    // Message lanterns and their note cards must strictly ONLY exist while actively sailing across Lantern Lake
+    const isLakeActive = onLake() && scroll.lake > 0.02 && scroll.lake < 0.94;
+    if (isLakeActive !== isOnLakeRef.current) {
+      isOnLakeRef.current = isLakeActive;
+      setIsOnLake(isLakeActive);
+    }
+
+    const show = isLakeActive
+      ? THREE.MathUtils.smoothstep(scroll.lake, 0.02, 0.16) * (1 - THREE.MathUtils.smoothstep(scroll.lake, 0.88, 0.94))
+      : 0;
+    const isVisible = show > 0.005;
+
+    if (group.current) {
+      group.current.visible = isVisible;
+    }
+
+    // If not on the lake or not visible, IMMEDIATELY hide and disable all HTML notes and unpin
+    if (!isVisible) {
+      if (pinnedIndex !== -1) setPinnedIndex(-1);
+      notes.current.forEach((n) => {
+        if (n) {
+          n.style.opacity = '0';
+          n.style.visibility = 'hidden';
+          n.style.display = 'none';
+          n.style.pointerEvents = 'none';
+        }
+      });
+      return;
+    }
+
     const t = clock.elapsedTime;
     const away = riseAway();
     const curLake = scroll.lake;
@@ -482,41 +511,53 @@ function MessageLanterns() {
         if (pinnedIndex === i) {
           n.style.opacity = '1.000';
           n.style.visibility = 'visible';
+          n.style.display = 'block';
+          n.style.pointerEvents = 'auto';
         } else {
           const ahead = camera.position.z - m.position.z;
-          const o = (1 - THREE.MathUtils.smoothstep(ahead, 45, 75)) * THREE.MathUtils.smoothstep(ahead, 0.5, 5.0) * show;
-          n.style.opacity = o.toFixed(3);
-          n.style.visibility = o > 0.01 ? 'visible' : 'hidden';
+          const o = (1 - THREE.MathUtils.smoothstep(ahead, 40, 65)) * THREE.MathUtils.smoothstep(ahead, 0.5, 4.0) * show;
+          if (o > 0.02) {
+            n.style.opacity = o.toFixed(3);
+            n.style.visibility = 'visible';
+            n.style.display = 'block';
+            n.style.pointerEvents = 'auto';
+          } else {
+            n.style.opacity = '0';
+            n.style.visibility = 'hidden';
+            n.style.display = 'none';
+            n.style.pointerEvents = 'none';
+          }
         }
       }
     });
   });
 
   return (
-    <group ref={group}>
-      {placed.map((p, i) => (
-        <group key={i} ref={(el) => (refs.current[i] = el)} position={p.base}>
-          <mesh geometry={lanternGeo} material={mat} scale={1.25} />
-          <sprite position={[0, 0.4, 0]} scale={[2.0, 2.0, 1]}>
-            <spriteMaterial map={glowTexture()} color="#ff9a3c" transparent opacity={0.35} blending={THREE.AdditiveBlending} depthWrite={false} />
-          </sprite>
-          <mesh position={[0, -0.35, 0]}>
-            <cylinderGeometry args={[0.012, 0.012, 0.7, 4]} />
-            <meshBasicMaterial color="#ffc070" transparent opacity={0.65} />
-          </mesh>
-          <Html center position={[0, -1.2, 0]} zIndexRange={[10, 0]} style={{ pointerEvents: 'auto' }}>
-            <div
-              className={`lake-note ${pinnedIndex === i ? 'pinned' : ''}`}
-              ref={(el) => (notes.current[i] = el)}
-              onClick={() => setPinnedIndex(pinnedIndex === i ? -1 : i)}
-              style={{ opacity: 0, visibility: 'hidden' }}
-            >
-              <div className="lake-note-body">“{p.message}”</div>
-              {p.name && <div className="lake-note-author">— {p.name}</div>}
-            </div>
-          </Html>
-        </group>
-      ))}
+    <group ref={group} visible={isOnLake}>
+      {isOnLake &&
+        placed.map((p, i) => (
+          <group key={i} ref={(el) => (refs.current[i] = el)} position={p.base}>
+            <mesh geometry={lanternGeo} material={mat} scale={1.25} />
+            <sprite position={[0, 0.4, 0]} scale={[2.0, 2.0, 1]}>
+              <spriteMaterial map={glowTexture()} color="#ff9a3c" transparent opacity={0.35} blending={THREE.AdditiveBlending} depthWrite={false} />
+            </sprite>
+            <mesh position={[0, -0.35, 0]}>
+              <cylinderGeometry args={[0.012, 0.012, 0.7, 4]} />
+              <meshBasicMaterial color="#ffc070" transparent opacity={0.65} />
+            </mesh>
+            <Html center position={[0, -1.2, 0]} zIndexRange={[10, 0]} style={{ pointerEvents: 'auto' }}>
+              <div
+                className={`lake-note ${pinnedIndex === i ? 'pinned' : ''}`}
+                ref={(el) => (notes.current[i] = el)}
+                onClick={() => setPinnedIndex(pinnedIndex === i ? -1 : i)}
+                style={{ opacity: 0, visibility: 'hidden', display: 'none', pointerEvents: 'none' }}
+              >
+                <div className="lake-note-body">“{p.message}”</div>
+                {p.name && <div className="lake-note-author">— {p.name}</div>}
+              </div>
+            </Html>
+          </group>
+        ))}
     </group>
   );
 }
