@@ -985,6 +985,20 @@ body {
 .lantern-switch-btn:hover { color: #ffe6c2; }
 .lake-box {
   display: flex; flex-direction: column; align-items: center; gap: 14px; pointer-events: auto;
+  text-align: center; font-family: var(--serif); font-size: 19px; color: #fff4e6;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.75);
+}
+.lake-box p {
+  margin: 0; font-style: italic;
+}
+.lantern-cta {
+  pointer-events: auto;
+  padding: 12px 22px;
+  font-family: var(--serif);
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
 }
 
 /* ------------------------------------------------------------ guest letter composer */

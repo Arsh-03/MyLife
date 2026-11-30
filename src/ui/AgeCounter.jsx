@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { BIRTH, DEDICATION } from '../story';
 import { beatValue } from '../lib/beat';
+import { LeaveLantern } from './Lanterns';
 
 const AVG_BPM = 80; // rough lifetime average (children's hearts beat faster)
 const pad = (n, l = 2) => String(n).padStart(l, '0');
@@ -99,6 +100,7 @@ export function AgeCounter({ onLetters }) {
         ))}
       </blockquote>
       <div className="age-actions">
+        <LeaveLantern onOpenLetters={onLetters} />
         <button className="btn ghost letters-cta" onClick={onLetters}>
           ✉ Read my letters
         </button>

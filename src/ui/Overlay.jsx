@@ -124,7 +124,7 @@ export function Overlay({ onLetters }) {
         </div>
       </div>
       <div ref={lakeLine} className="ov ov-sub lake-line" style={{ visibility: 'hidden' }}>
-        <div className="ov-inner lake-box">
+        <div className="lake-box">
           <p>Every light here was left by someone who walked this with me.</p>
           <LeaveLantern onOpenLetters={onLetters} />
         </div>
