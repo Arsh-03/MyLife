@@ -72,3 +72,40 @@ export async function fetchSupabaseLanterns() {
     return null;
   }
 }
+
+/**
+ * Upload an image file directly to the Supabase Storage 'memories' bucket.
+ * Returns the public CDN URL on success, or null on failure.
+ */
+export async function uploadSupabaseMemory(file) {
+  if (!isSupabaseConfigured) return null;
+  try {
+    const name = file.name || 'image.jpg';
+    const ext = name.substring(name.lastIndexOf('.')) || '.jpg';
+    const cleanExt = (ext && ext.length <= 5) ? ext.toLowerCase() : '.jpg';
+    const rand = Math.random().toString(36).slice(2, 10);
+    const filename = `mx-${Date.now().toString(36)}-${rand}${cleanExt}`;
+
+    const res = await fetch(`${SUPABASE_URL}/storage/v1/object/memories/${filename}`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${SUPABASE_KEY}`,
+        'Content-Type': file.type || 'image/jpeg',
+        'x-upsert': 'true',
+      },
+      body: file,
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      console.warn('Supabase storage upload error:', err);
+      return null;
+    }
+
+    return `${SUPABASE_URL}/storage/v1/object/public/memories/${filename}`;
+  } catch (err) {
+    console.warn('Supabase storage upload exception:', err);
+    return null;
+  }
+}

@@ -7,6 +7,7 @@ import { useImageCropper, CropperContext } from './ImageCropper';
 import { content } from '../content';
 import { seal, unseal, sealFile, openFile, isPrivateFile } from '../lib/lock';
 import { jumpTo } from '../store';
+import { uploadSupabaseMemory } from '../lib/supabase';
 
 /*
   DEVELOPER MODE
@@ -45,6 +46,16 @@ async function api(route, body, token) {
 }
 
 async function upload(file, kind, token) {
+  // If uploading an image, upload directly to the Supabase Storage cloud bucket
+  if (kind === 'image') {
+    try {
+      const cloudUrl = await uploadSupabaseMemory(file);
+      if (cloudUrl) return cloudUrl;
+    } catch (e) {
+      console.warn('Direct cloud upload failed, attempting fallback:', e);
+    }
+  }
+
   const r = await fetch(`/__admin/upload?kind=${kind}&name=${encodeURIComponent(file.name)}`, {
     method: 'POST',
     headers: { 'x-admin-token': token },

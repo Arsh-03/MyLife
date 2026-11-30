@@ -39,19 +39,19 @@
       ],
       "photos": [
         {
-          "src": "/memories/mx27kp1e-cba835a6f7bc8a1e.jpg",
+          "src": "https://vztsmgovpxhduqewxdfc.supabase.co/storage/v1/object/public/memories/mx27kp1e-cba835a6f7bc8a1e.jpg",
           "title": "My First Photograph ",
           "caption": "Born 3 December 2005, Belagavi. I look kinda tiny bruhh"
         },
         {
-          "src": "/memories/mx27pes8-fe78f1a3347e47ec.jpg",
+          "src": "https://vztsmgovpxhduqewxdfc.supabase.co/storage/v1/object/public/memories/mx27pes8-fe78f1a3347e47ec.jpg",
           "title": "Cute Burrito!!",
           "caption": "I wish to be tucked in like this during the cold winter nights."
         },
         {
-          "src": null,
-          "title": "",
-          "caption": ""
+          "src": "https://vztsmgovpxhduqewxdfc.supabase.co/storage/v1/object/public/memories/mx3624t0-10ecd235dd0e9467.jpg",
+          "title": "Hey look ",
+          "caption": "Quite the mama's boy..."
         },
         {
           "src": null,
@@ -113,9 +113,9 @@
       ],
       "photos": [
         {
-          "src": null,
-          "title": "",
-          "caption": ""
+          "src": "https://vztsmgovpxhduqewxdfc.supabase.co/storage/v1/object/public/memories/mx368ufq-498d3e3af2db1860.jpg",
+          "title": "Peekaboo!!",
+          "caption": "The eyes chico they never lie "
         },
         {
           "src": null,

@@ -58,6 +58,7 @@ function Print({ frame }) {
     });
     if (frame.src) {
       const im = new Image();
+      im.crossOrigin = 'anonymous';
       im.decoding = 'async';
       im.onload = () => {
         img = im;
