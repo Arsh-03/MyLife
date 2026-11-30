@@ -9,6 +9,7 @@ import { scroll, shared } from '../store';
 import { rng, win } from '../lib/math';
 import {
   toonRamp, letterTexture, codeTexture, windowsTexture, roomWindowTexture, glowTexture, rayTexture, webTexture,
+  barkTexture, foliageTexture, blossomTexture, autumnTexture,
 } from '../lib/textures';
 import { NOISE, glowPointsMaterial, pointsGeometry } from '../lib/shaders';
 import { SEGMENTS, Q_PER_YEAR, segZ, pathX, elevAt, terrainH, FALLS, REAL_DEFAULT, sealedOut, perYear, K_LEN, YEAR_LEN, blocksFrame, SEAS, frameTs, inWater, PONDS, SHORES, RIVERS } from './layout';
@@ -110,7 +111,7 @@ function Instances({ geometry, items: allItems, color = '#ffffff', outline = 0.0
         : realistic
           ? new THREE.MeshStandardMaterial({ color, map, side, roughness: 0.92, metalness: 0, vertexColors: !!geometry.attributes.color })
           : new THREE.MeshToonMaterial({ color, map, side, gradientMap: toonRamp() }),
-    [] // eslint-disable-line react-hooks/exhaustive-deps
+    [facade, color, basic, map, side, realistic]
   );
   if (wind && !material.userData.wind) {
     material.userData.wind = true;
@@ -311,19 +312,64 @@ const G = {
     new THREE.BoxGeometry(0.75, 1.5, 0.08).translate(0.75, 0.75, 1.52),
     new THREE.BoxGeometry(0.7, 0.75, 0.08).translate(-0.75, 1.6, 1.52),
   ]),
-  trunk: new THREE.CylinderGeometry(0.22, 0.36, 3, 7).translate(0, 1.5, 0),
+  // Natural wooden tree trunk with root flare, organic curvature, and branches reaching into canopy
+  trunk: (() => {
+    // 1. Lower base with root flare
+    const base = new THREE.CylinderGeometry(0.3, 0.46, 1.2, 8).translate(0, 0.6, 0);
+    // 3 flared roots spreading onto soil
+    const r1 = new THREE.CylinderGeometry(0.1, 0.22, 0.7, 6).rotateZ(0.55).translate(0.34, 0.22, 0.1);
+    const r2 = new THREE.CylinderGeometry(0.09, 0.2, 0.7, 6).rotateX(-0.52).translate(-0.1, 0.22, -0.34);
+    const r3 = new THREE.CylinderGeometry(0.09, 0.18, 0.6, 6).rotateZ(-0.48).translate(-0.32, 0.2, 0.18);
+    // 2. Middle trunk with natural organic curvature
+    const mid = new THREE.CylinderGeometry(0.22, 0.3, 1.6, 8).translate(0.04, 1.9, -0.02);
+    // 3. Thick primary branches reaching into and cradling the leaf canopy
+    // Branch A (Right & Front)
+    const bA = new THREE.CylinderGeometry(0.1, 0.18, 1.6, 6).rotateZ(-0.55).rotateY(0.4).translate(0.55, 3.1, 0.3);
+    const bA2 = new THREE.CylinderGeometry(0.05, 0.09, 0.9, 5).rotateZ(-0.75).translate(1.05, 3.75, 0.4);
+    // Branch B (Left & Back)
+    const bB = new THREE.CylinderGeometry(0.1, 0.17, 1.7, 6).rotateZ(0.6).rotateY(-0.5).translate(-0.6, 3.15, -0.35);
+    const bB2 = new THREE.CylinderGeometry(0.05, 0.09, 0.85, 5).rotateZ(0.78).translate(-1.05, 3.75, -0.4);
+    // Branch C (Back & Right)
+    const bC = new THREE.CylinderGeometry(0.09, 0.16, 1.5, 6).rotateX(-0.58).rotateY(0.2).translate(0.15, 3.2, -0.65);
+    // Branch D (Central upward fork)
+    const bD = new THREE.CylinderGeometry(0.11, 0.18, 1.7, 6).rotateZ(0.14).translate(-0.05, 3.35, 0.12);
+    return mergeGeometries([base, r1, r2, r3, mid, bA, bA2, bB, bB2, bC, bD]);
+  })(),
   canopy: mergeGeometries([
     new THREE.IcosahedronGeometry(1.7, 1).translate(0, 4.2, 0),
     new THREE.IcosahedronGeometry(1.3, 1).translate(1.1, 3.6, 0.4),
     new THREE.IcosahedronGeometry(1.2, 1).translate(-1.0, 3.7, -0.3),
   ]),
-  // soft, rounded crowns (smooth spheres, gently lumped) — painted foliage, not low-poly
-  canopySoft: lumpy(mergeGeometries([
-    new THREE.SphereGeometry(1.8, 28, 20).translate(0, 4.3, 0),
-    new THREE.SphereGeometry(1.4, 24, 16).translate(1.2, 3.7, 0.4),
-    new THREE.SphereGeometry(1.3, 24, 16).translate(-1.1, 3.8, -0.3),
-    new THREE.SphereGeometry(1.1, 24, 16).translate(0.2, 5.4, 0.3),
-  ])),
+  // Organically sculpted foliage clusters with faceted leaf-folds and preserved UVs for texture
+  canopySoft: (() => {
+    const clusters = [
+      new THREE.SphereGeometry(1.25, 14, 10).translate(0.0, 4.4, 0.1),
+      new THREE.SphereGeometry(1.05, 12, 8).translate(0.1, 5.35, 0.05),
+      new THREE.SphereGeometry(1.15, 12, 8).translate(1.25, 4.05, 0.45),
+      new THREE.SphereGeometry(1.1, 12, 8).translate(-1.2, 3.95, -0.35),
+      new THREE.SphereGeometry(1.05, 12, 8).translate(0.25, 4.25, -0.95),
+      new THREE.SphereGeometry(0.95, 12, 8).translate(-0.2, 3.75, 0.85),
+      new THREE.SphereGeometry(0.85, 10, 8).translate(1.65, 3.45, 0.0),
+      new THREE.SphereGeometry(0.8, 10, 8).translate(-1.45, 3.35, 0.25),
+      new THREE.SphereGeometry(0.85, 10, 8).translate(0.8, 4.75, -0.55),
+      new THREE.SphereGeometry(0.8, 10, 8).translate(-0.7, 4.95, 0.2),
+    ];
+    const g = mergeGeometries(clusters);
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      const z = pos.getZ(i);
+      // Multi-scale leaf cluster folds: breaks up balloon surface into natural foliage bunches
+      const f1 = Math.sin(x * 3.6 + y * 2.8) * 0.11;
+      const f2 = Math.sin(z * 4.4 - y * 3.2) * 0.09;
+      const f3 = Math.sin((x + z) * 7.2 + y * 4.8) * 0.05;
+      const k = 1 + f1 + f2 + f3;
+      pos.setXYZ(i, x * k, 4.2 + (y - 4.2) * k, z * k);
+    }
+    g.computeVertexNormals();
+    return g;
+  })(),
   pine: mergeGeometries([
     new THREE.ConeGeometry(1.6, 3.2, 7).translate(0, 2.6, 0),
     new THREE.ConeGeometry(1.15, 2.6, 7).translate(0, 4.4, 0),
@@ -390,8 +436,8 @@ function Trees({ s, count = 22, min = 7, max = 36 }) {
   const real = (s.b.real ?? REAL_DEFAULT) >= 0.7;
   return (
     <>
-      <Instances geometry={G.trunk} items={items.map((i) => ({ ...i, color: undefined }))} color="#6e4a33" outline={0.04} outlineColor="#2e1d14" />
-      <Instances geometry={G.canopySoft} items={items} outline={0} wind={{ height: 5, strength: 0.16 }} />
+      <Instances geometry={G.trunk} items={items.map((i) => ({ ...i, color: undefined }))} color="#6e4a33" map={barkTexture()} outline={0} />
+      <Instances geometry={G.canopySoft} items={items} map={foliageTexture()} outline={0} wind={{ height: 5, strength: 0.16 }} />
     </>
   );
 }
@@ -406,7 +452,7 @@ function Pines({ s }) {
   const real = (s.b.real || 0) >= 0.7;
   return (
     <>
-      <Instances geometry={G.pineTrunk} items={items.map((i) => ({ ...i, color: undefined }))} color="#6b4630" outline={0} standard={real} />
+      <Instances geometry={G.pineTrunk} items={items.map((i) => ({ ...i, color: undefined }))} color="#6b4630" map={barkTexture()} outline={0} standard={real} />
       <Instances geometry={real ? G.pineSoft : G.pine} items={items} outline={real ? 0 : 0.05} outlineColor="#132a1c" standard={real} />
     </>
   );
@@ -2630,10 +2676,11 @@ function Season({ s, kind, from, to }) {
   }, [s, kind, t0, t1]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
-      <Instances geometry={G.trunk} items={trees.map((i) => ({ ...i, color: undefined }))} color={look.trunk} />
+      <Instances geometry={G.trunk} items={trees.map((i) => ({ ...i, color: undefined }))} color={look.trunk} map={barkTexture()} />
       <Instances
         geometry={G.canopySoft}
         items={trees}
+        map={kind === 'blossom' ? blossomTexture() : (kind === 'autumn' ? autumnTexture() : foliageTexture())}
         wind={{ height: 5, strength: 0.18 }}
         onPick={(i, it) => {
           if (!it) return;

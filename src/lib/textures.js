@@ -406,3 +406,277 @@ function drawPlaceholder(g, x, y, w, h, mem, [c1, c2], r) {
   const label = mem.future ? 'STILL BEING WRITTEN' : mem.month ? String(mem.year) : mem.empty ? 'A SPACE FOR ANOTHER MEMORY' : 'A PHOTOGRAPH FROM THIS YEAR';
   g.fillText(label.split('').join(' '), x + w / 2, y + h / 2 + 64);
 }
+
+// ------------------------------------------------------------- organic tree textures
+/** Stylized tree bark texture with vertical striations, ridges, and organic wood knots. */
+export function barkTexture() {
+  if (cache.bark) return cache.bark;
+  const [c, g] = makeCanvas(256, 512);
+  const r = rng(42);
+
+  // Base rich wood tone
+  g.fillStyle = '#6e4933';
+  g.fillRect(0, 0, 256, 512);
+
+  // Vertical fibrous grain bands
+  const grainTones = ['#4a2e1d', '#5c3a26', '#3b2214', '#7d5238', '#543422', '#85593e'];
+  for (let i = 0; i < 40; i++) {
+    const x = r() * 256;
+    const w = 4 + r() * 14;
+    g.fillStyle = grainTones[Math.floor(r() * grainTones.length)];
+    g.globalAlpha = 0.35 + r() * 0.45;
+    g.fillRect(x, 0, w, 512);
+  }
+
+  // Vertical wavy bark furrow lines
+  g.globalAlpha = 0.55;
+  for (let i = 0; i < 35; i++) {
+    const x0 = (i / 35) * 256 + (r() - 0.5) * 12;
+    g.strokeStyle = r() > 0.4 ? '#2d180d' : '#8c5f43';
+    g.lineWidth = 1.2 + r() * 2.2;
+    g.beginPath();
+    let cx = x0;
+    g.moveTo(cx, 0);
+    for (let y = 0; y < 512; y += 32) {
+      cx += (r() - 0.5) * 6;
+      g.lineTo(cx, y + 32);
+    }
+    g.stroke();
+  }
+
+  // Organic wood knots / eyes
+  g.globalAlpha = 0.75;
+  for (let k = 0; k < 4; k++) {
+    const kx = 35 + r() * 186;
+    const ky = 70 + k * 110 + (r() - 0.5) * 40;
+    const kw = 10 + r() * 8;
+    const kh = 18 + r() * 12;
+
+    // Dark knot center
+    g.fillStyle = '#1e0f08';
+    g.beginPath();
+    g.ellipse(kx, ky, kw * 0.5, kh * 0.5, 0, 0, Math.PI * 2);
+    g.fill();
+
+    // Concentric knot rings
+    g.strokeStyle = '#432617';
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.ellipse(kx, ky, kw * 0.9, kh * 0.9, 0, 0, Math.PI * 2);
+    g.stroke();
+    g.strokeStyle = '#784d33';
+    g.beginPath();
+    g.ellipse(kx, ky, kw * 1.3, kh * 1.3, 0, 0, Math.PI * 2);
+    g.stroke();
+  }
+
+  g.globalAlpha = 1.0;
+  const t = tex(c);
+  t.wrapS = THREE.RepeatWrapping;
+  t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(1, 2);
+  return (cache.bark = t);
+}
+
+/** Stylized Ghibli-style leaf clusters with dappled foliage, leaf silhouettes, and sunlit leaf edges. */
+export function foliageTexture() {
+  if (cache.foliage) return cache.foliage;
+  const [c, g] = makeCanvas(512, 512);
+  const r = rng(77);
+
+  // Neutral lush foliage base
+  g.fillStyle = '#8fad72';
+  g.fillRect(0, 0, 512, 512);
+
+  // Ambient under-canopy depth / shadow clumps
+  g.fillStyle = '#496b34';
+  for (let i = 0; i < 45; i++) {
+    const x = r() * 512;
+    const y = r() * 512;
+    const rad = 25 + r() * 45;
+    g.globalAlpha = 0.35 + r() * 0.3;
+    g.beginPath();
+    g.arc(x, y, rad, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  // Layered leaf clusters: individual leaf blade shapes
+  const leafColors = ['#a4cc82', '#6b9c4c', '#558238', '#c5e89a', '#3f6327', '#b5dc8c'];
+  for (let i = 0; i < 420; i++) {
+    const x = r() * 512;
+    const y = r() * 512;
+    const ang = r() * Math.PI * 2;
+    const len = 9 + r() * 14;
+    const wid = 5 + r() * 7;
+    g.fillStyle = leafColors[Math.floor(r() * leafColors.length)];
+    g.globalAlpha = 0.5 + r() * 0.45;
+
+    g.save();
+    g.translate(x, y);
+    g.rotate(ang);
+    g.beginPath();
+    g.moveTo(0, -len * 0.5);
+    g.quadraticCurveTo(wid * 0.5, 0, 0, len * 0.5);
+    g.quadraticCurveTo(-wid * 0.5, 0, 0, -len * 0.5);
+    g.fill();
+    g.restore();
+  }
+
+  // Crisp sun-dappled rim highlights on leaf tips
+  g.fillStyle = '#e8ffc8';
+  g.globalAlpha = 0.6;
+  for (let i = 0; i < 180; i++) {
+    const x = r() * 512;
+    const y = r() * 512;
+    const s = 2 + r() * 4;
+    g.beginPath();
+    g.arc(x, y, s, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  g.globalAlpha = 1.0;
+  const t = tex(c);
+  t.wrapS = THREE.RepeatWrapping;
+  t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(2, 2);
+  return (cache.foliage = t);
+}
+
+/** Stylized cherry blossom sakura petal clusters with individual 5-lobed florets and soft petal layering. */
+export function blossomTexture() {
+  if (cache.blossom) return cache.blossom;
+  const [c, g] = makeCanvas(512, 512);
+  const r = rng(108);
+
+  // Soft sakura petal base
+  g.fillStyle = '#f7b0c8';
+  g.fillRect(0, 0, 512, 512);
+
+  // Soft depth clouds of deeper rose
+  g.fillStyle = '#df668f';
+  for (let i = 0; i < 40; i++) {
+    const x = r() * 512;
+    const y = r() * 512;
+    const rad = 24 + r() * 45;
+    g.globalAlpha = 0.35 + r() * 0.3;
+    g.beginPath();
+    g.arc(x, y, rad, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  // 5-petaled sakura flower clusters and falling petals
+  const petalTones = ['#ffffff', '#ffe4ee', '#fca8c4', '#f580a6', '#ffc5d8', '#e95f8c'];
+  for (let i = 0; i < 280; i++) {
+    const cx = r() * 512;
+    const cy = r() * 512;
+    const baseRot = r() * Math.PI * 2;
+    const flowerRad = 7 + r() * 11;
+
+    g.save();
+    g.translate(cx, cy);
+    g.rotate(baseRot);
+
+    // 5 petals per floret
+    for (let p = 0; p < 5; p++) {
+      const pAng = (p / 5) * Math.PI * 2;
+      const px = Math.cos(pAng) * flowerRad * 0.6;
+      const py = Math.sin(pAng) * flowerRad * 0.6;
+      g.fillStyle = petalTones[Math.floor(r() * petalTones.length)];
+      g.globalAlpha = 0.65 + r() * 0.35;
+      g.beginPath();
+      g.arc(px, py, flowerRad * 0.45, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    // Warm deep floral stamen center
+    g.fillStyle = '#b82f63';
+    g.globalAlpha = 0.8;
+    g.beginPath();
+    g.arc(0, 0, flowerRad * 0.22, 0, Math.PI * 2);
+    g.fill();
+
+    g.restore();
+  }
+
+  // Glowing white petal highlights
+  g.fillStyle = '#ffffff';
+  g.globalAlpha = 0.7;
+  for (let i = 0; i < 150; i++) {
+    const x = r() * 512;
+    const y = r() * 512;
+    const s = 2 + r() * 3.5;
+    g.beginPath();
+    g.arc(x, y, s, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  g.globalAlpha = 1.0;
+  const t = tex(c);
+  t.wrapS = THREE.RepeatWrapping;
+  t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(2, 2);
+  return (cache.blossom = t);
+}
+
+/** Stylized autumn foliage with rich golden amber, russet, and scarlet leaf clusters. */
+export function autumnTexture() {
+  if (cache.autumn) return cache.autumn;
+  const [c, g] = makeCanvas(512, 512);
+  const r = rng(204);
+
+  g.fillStyle = '#d97d2e';
+  g.fillRect(0, 0, 512, 512);
+
+  // Deep burnt umber under-leaf shadows
+  g.fillStyle = '#6e2b14';
+  for (let i = 0; i < 45; i++) {
+    const x = r() * 512;
+    const y = r() * 512;
+    const rad = 25 + r() * 45;
+    g.globalAlpha = 0.35 + r() * 0.3;
+    g.beginPath();
+    g.arc(x, y, rad, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  // Golden, amber, scarlet, and ochre leaf silhouettes
+  const autumnTones = ['#e8a838', '#d45422', '#f2c84b', '#b83218', '#e68728', '#c9461e'];
+  for (let i = 0; i < 380; i++) {
+    const x = r() * 512;
+    const y = r() * 512;
+    const ang = r() * Math.PI * 2;
+    const len = 9 + r() * 13;
+    const wid = 5 + r() * 7;
+    g.fillStyle = autumnTones[Math.floor(r() * autumnTones.length)];
+    g.globalAlpha = 0.55 + r() * 0.45;
+
+    g.save();
+    g.translate(x, y);
+    g.rotate(ang);
+    g.beginPath();
+    g.moveTo(0, -len * 0.5);
+    g.quadraticCurveTo(wid * 0.5, 0, 0, len * 0.5);
+    g.quadraticCurveTo(-wid * 0.5, 0, 0, -len * 0.5);
+    g.fill();
+    g.restore();
+  }
+
+  // Sunlit golden leaf tip specks
+  g.fillStyle = '#ffec85';
+  g.globalAlpha = 0.65;
+  for (let i = 0; i < 160; i++) {
+    const x = r() * 512;
+    const y = r() * 512;
+    const s = 2 + r() * 3.5;
+    g.beginPath();
+    g.arc(x, y, s, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  g.globalAlpha = 1.0;
+  const t = tex(c);
+  t.wrapS = THREE.RepeatWrapping;
+  t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(2, 2);
+  return (cache.autumn = t);
+}
