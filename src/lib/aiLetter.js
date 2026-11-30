@@ -2,6 +2,149 @@
 // Supports real-time speech transcription, Hinglish voice processing, and Gemini AI rewriting.
 
 const GEMINI_KEY_STORAGE = 'sb_gemini_api_key';
+const RATELIMIT_STORAGE = 'sb_gemini_ratelimit';
+
+// Rate Limiter Configuration for Gemini Free Tier
+export const GEMINI_LIMITS = {
+  RPM: 15, // 15 requests per minute
+  RPD: 1500, // 1,500 requests per day
+  WINDOW_MS: 60 * 1000,
+  DEFAULT_COOLDOWN_MS: 60 * 1000,
+};
+
+function getStoredRateData() {
+  try {
+    const raw = localStorage.getItem(RATELIMIT_STORAGE);
+    if (raw) return JSON.parse(raw);
+  } catch {
+    /* ignore */
+  }
+  return {
+    timestamps: [],
+    dailyCount: 0,
+    dailyDate: new Date().toISOString().slice(0, 10),
+    cooldownUntil: 0,
+    lastError: null,
+  };
+}
+
+function saveStoredRateData(data) {
+  try {
+    localStorage.setItem(RATELIMIT_STORAGE, JSON.stringify(data));
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+export function getRateLimitStatus() {
+  const data = getStoredRateData();
+  const now = Date.now();
+  const today = new Date().toISOString().slice(0, 10);
+
+  // Filter out timestamps older than 60 seconds
+  const validTimestamps = (data.timestamps || []).filter((ts) => now - ts < GEMINI_LIMITS.WINDOW_MS);
+
+  // Reset daily count if date has changed
+  const dailyCount = data.dailyDate === today ? (data.dailyCount || 0) : 0;
+
+  // Check active cooldown
+  const cooldownUntil = data.cooldownUntil || 0;
+  const isCoolingDown = cooldownUntil > now;
+  const cooldownSecondsLeft = isCoolingDown ? Math.ceil((cooldownUntil - now) / 1000) : 0;
+
+  const rpmUsed = validTimestamps.length;
+  const rpmRemaining = Math.max(0, GEMINI_LIMITS.RPM - rpmUsed);
+  const rpdRemaining = Math.max(0, GEMINI_LIMITS.RPD - dailyCount);
+
+  let available = true;
+  let waitSeconds = 0;
+  let reason = 'OK';
+
+  if (isCoolingDown) {
+    available = false;
+    waitSeconds = cooldownSecondsLeft;
+    reason = 'RATE_LIMITED_429';
+  } else if (rpmRemaining <= 0) {
+    available = false;
+    const oldest = Math.min(...validTimestamps);
+    waitSeconds = Math.max(1, Math.ceil((oldest + GEMINI_LIMITS.WINDOW_MS - now) / 1000));
+    reason = 'RPM_LIMIT_REACHED';
+  } else if (rpdRemaining <= 0) {
+    available = false;
+    const tomorrow = new Date();
+    tomorrow.setHours(24, 0, 0, 0);
+    waitSeconds = Math.max(1, Math.ceil((tomorrow.getTime() - now) / 1000));
+    reason = 'RPD_LIMIT_REACHED';
+  }
+
+  return {
+    available,
+    rpmUsed,
+    rpmRemaining,
+    rpmLimit: GEMINI_LIMITS.RPM,
+    dailyCount,
+    rpdRemaining,
+    rpdLimit: GEMINI_LIMITS.RPD,
+    isCoolingDown,
+    cooldownSecondsLeft,
+    waitSeconds,
+    reason,
+    lastError: data.lastError,
+  };
+}
+
+export function recordApiSuccess() {
+  const data = getStoredRateData();
+  const now = Date.now();
+  const today = new Date().toISOString().slice(0, 10);
+
+  const validTimestamps = (data.timestamps || []).filter((ts) => now - ts < GEMINI_LIMITS.WINDOW_MS);
+  validTimestamps.push(now);
+
+  let dailyCount = data.dailyDate === today ? (data.dailyCount || 0) : 0;
+  dailyCount += 1;
+
+  data.timestamps = validTimestamps;
+  data.dailyCount = dailyCount;
+  data.dailyDate = today;
+  data.lastError = null;
+
+  saveStoredRateData(data);
+  notifyRateStatusChange();
+}
+
+export function recordApiRateLimit(errorMsg = '') {
+  const data = getStoredRateData();
+  const now = Date.now();
+
+  let waitMs = GEMINI_LIMITS.DEFAULT_COOLDOWN_MS;
+  const matchSec = errorMsg.match(/(\d+)\s*(?:seconds?|s\b)/i);
+  if (matchSec) {
+    const parsedSec = parseInt(matchSec[1], 10);
+    if (parsedSec > 0 && parsedSec <= 3600) {
+      waitMs = parsedSec * 1000;
+    }
+  }
+
+  data.cooldownUntil = now + waitMs;
+  data.lastError = errorMsg;
+  saveStoredRateData(data);
+  notifyRateStatusChange();
+}
+
+export function clearRateLimitCooldown() {
+  const data = getStoredRateData();
+  data.cooldownUntil = 0;
+  data.lastError = null;
+  saveStoredRateData(data);
+  notifyRateStatusChange();
+}
+
+function notifyRateStatusChange() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('sb-gemini-ratelimit-changed', { detail: getRateLimitStatus() }));
+  }
+}
 
 export function getGeminiApiKey() {
   try {
@@ -204,17 +347,35 @@ export async function rewriteLetterWithAI({
   tone = 'heartfelt', // 'heartfelt' | 'poetic' | 'nostalgic' | 'casual' | 'short'
   languageStyle = 'hinglish', // 'hinglish' | 'english' | 'hindi'
   apiKey = '',
+  forceLocal = false,
 }) {
   const key = apiKey || getGeminiApiKey();
 
-  // If no Gemini API key provided, fall back to smart local formatter
-  if (!key) {
+  // If forceLocal or no Gemini API key provided, fall back to smart local formatter
+  if (forceLocal || !key) {
     if (audioBlob && !rawText) {
       throw new Error('An API key is required to transcribe raw audio recordings. Please enter a Gemini API key or use browser voice dictation.');
     }
     const local = formatLetterLocally(rawText, { recipient, tone, languageStyle });
     if (!local) throw new Error('No spoken content detected to format.');
     return local;
+  }
+
+  // Check rate limit before hitting network
+  const rateStatus = getRateLimitStatus();
+  if (!rateStatus.available) {
+    if (rawText) {
+      console.warn(`Gemini API rate limited (${rateStatus.reason}). Waiting ${rateStatus.waitSeconds}s. Falling back to local parser.`);
+      const local = formatLetterLocally(rawText, { recipient, tone, languageStyle });
+      if (local) {
+        local.rateLimited = true;
+        local.waitSeconds = rateStatus.waitSeconds;
+        local.source = 'local-fallback';
+        local.errorNotice = `Gemini rate limit reached (available in ${rateStatus.waitSeconds}s). We used the smart local formatter so you're never blocked!`;
+        return local;
+      }
+    }
+    throw new Error(`Gemini API limit reached (${rateStatus.reason}). Available again in ${rateStatus.waitSeconds} seconds.`);
   }
 
   const systemInstructions = `
@@ -306,17 +467,30 @@ Please rewrite and structure this into a beautiful letter in JSON format.
     } catch {
       /* ignore */
     }
+
+    const isRateLimit = response.status === 429 || /quota|exhausted|rate\s*limit|too\s*many/i.test(msg);
+    if (isRateLimit) {
+      recordApiRateLimit(msg);
+    }
+
     // If Gemini fails, fallback to smart local parser
     if (rawText) {
       console.warn('Gemini request failed, falling back to local formatter:', msg);
       const local = formatLetterLocally(rawText, { recipient, tone, languageStyle });
       if (local) {
-        local.errorNotice = `Gemini API notice: ${msg}. Formatted with smart local parser.`;
+        local.rateLimited = isRateLimit;
+        local.source = isRateLimit ? 'local-fallback' : 'local';
+        local.errorNotice = isRateLimit
+          ? `Gemini 15 RPM rate limit reached. Formatted cleanly with smart local parser so your letter is ready immediately!`
+          : `Gemini notice: ${msg}. Formatted with smart local parser.`;
         return local;
       }
     }
     throw new Error(msg);
   }
+
+  // Record successful API request for rolling rate window
+  recordApiSuccess();
 
   const data = await response.json();
   const textOutput = data.candidates?.[0]?.content?.parts?.[0]?.text;

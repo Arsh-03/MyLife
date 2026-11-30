@@ -6,6 +6,9 @@ import {
   rewriteLetterWithAI,
   getGeminiApiKey,
   saveGeminiApiKey,
+  getRateLimitStatus,
+  clearRateLimitCooldown,
+  GEMINI_LIMITS,
 } from '../lib/aiLetter';
 
 export function VoiceLetterModal({
@@ -25,11 +28,12 @@ export function VoiceLetterModal({
   const [isListening, setIsListening] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [polished, setPolished] = useState(null); // { greeting, body, signoff, fullText, source }
+  const [polished, setPolished] = useState(null); // { greeting, body, signoff, fullText, source, rateLimited, waitSeconds }
   const [view, setView] = useState('dictate'); // 'dictate' | 'result'
   const [showKeyConfig, setShowKeyConfig] = useState(false);
   const [apiKeyInput, setApiKeyInput] = useState('');
   const [hasKey, setHasKey] = useState(false);
+  const [rateStatus, setRateStatus] = useState(getRateLimitStatus());
 
   // Audio recording fallback
   const [isRecordingFallback, setIsRecordingFallback] = useState(false);
@@ -39,6 +43,7 @@ export function VoiceLetterModal({
   const recognizerRef = useRef(null);
   const speechSupported = isSpeechRecognitionSupported();
 
+  // Reset and load key when opening
   useEffect(() => {
     if (isOpen) {
       const key = getGeminiApiKey();
@@ -50,8 +55,8 @@ export function VoiceLetterModal({
       setPolished(null);
       setView('dictate');
       setErrorMsg('');
+      setRateStatus(getRateLimitStatus());
     } else {
-      // Stop when modal closes
       stopAllListening();
     }
   }, [isOpen, initialRecipient, initialText]);
@@ -62,6 +67,20 @@ export function VoiceLetterModal({
       stopAllListening();
     };
   }, []);
+
+  // Live 1-second ticker for rate limit window and cooldowns
+  useEffect(() => {
+    if (!isOpen) return;
+    const update = () => setRateStatus(getRateLimitStatus());
+    update();
+    const interval = setInterval(update, 1000);
+    const onRateChange = (e) => setRateStatus(e.detail || getRateLimitStatus());
+    window.addEventListener('sb-gemini-ratelimit-changed', onRateChange);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('sb-gemini-ratelimit-changed', onRateChange);
+    };
+  }, [isOpen]);
 
   const stopAllListening = () => {
     if (recognizerRef.current) {
@@ -169,7 +188,7 @@ export function VoiceLetterModal({
   };
 
   // AI Polish execution
-  const runAiPolish = async () => {
+  const runAiPolish = async (forceLocal = false) => {
     const textToProcess = (transcript + (interim ? ' ' + interim : '')).trim();
     if (!textToProcess && !recordedAudioBlob) {
       setErrorMsg('Please speak or type a few thoughts before polishing.');
@@ -189,13 +208,16 @@ export function VoiceLetterModal({
         tone,
         languageStyle,
         apiKey: apiKeyInput.trim(),
+        forceLocal,
       });
 
       setPolished(res);
       setView('result');
+      setRateStatus(getRateLimitStatus());
     } catch (err) {
       console.error('AI polishing failed:', err);
       setErrorMsg(err.message || 'Failed to rewrite letter. Please try again.');
+      setRateStatus(getRateLimitStatus());
     } finally {
       setIsProcessing(false);
     }
@@ -205,6 +227,7 @@ export function VoiceLetterModal({
     saveGeminiApiKey(apiKeyInput.trim());
     setHasKey(Boolean(apiKeyInput.trim()));
     setShowKeyConfig(false);
+    setRateStatus(getRateLimitStatus());
   };
 
   const loadHinglishSample = () => {
@@ -222,20 +245,45 @@ export function VoiceLetterModal({
         {/* Header */}
         <header className="voice-modal-head">
           <div className="voice-head-info">
-            <span className="voice-head-eyebrow">✨ AI Voice Letter Assistant</span>
+            <span className="voice-head-eyebrow">✨ AI Voice Letter Assistant · Admin Only</span>
             <h3>{title}</h3>
             <p className="voice-head-desc">
-              Speak naturally in Hinglish or English — AI weaves your raw words into a moving, beautifully structured letter.
+              Speak naturally in Hinglish or English — AI weaves your raw thoughts into an eloquent, structured letter.
             </p>
           </div>
           <div className="voice-head-actions">
+            {/* Live Availability & Rate Limit Pill */}
+            {hasKey ? (
+              <div
+                className={`voice-rate-pill ${rateStatus.available ? 'available' : 'busy'}`}
+                title={
+                  rateStatus.available
+                    ? `${rateStatus.rpmRemaining}/${rateStatus.rpmLimit} requests left this minute · ${rateStatus.rpdRemaining}/${rateStatus.rpdLimit} today`
+                    : `Gemini Free Tier limit active (${rateStatus.reason}). Ready in ${rateStatus.waitSeconds}s`
+                }
+                onClick={() => setShowKeyConfig((s) => !s)}
+              >
+                <span className={`status-dot ${rateStatus.available ? 'online' : 'cooldown'}`} />
+                <span className="rate-text">
+                  {rateStatus.available
+                    ? `AI Ready (${rateStatus.rpmRemaining}/${rateStatus.rpmLimit} RPM)`
+                    : `AI Busy (${rateStatus.waitSeconds}s)`}
+                </span>
+              </div>
+            ) : (
+              <div className="voice-rate-pill local" title="Using smart offline speech parser (no key needed)">
+                <span className="status-dot offline" />
+                <span className="rate-text">Local Parser</span>
+              </div>
+            )}
+
             <button
               type="button"
               className={`voice-key-btn ${hasKey ? 'active' : ''}`}
-              title={hasKey ? 'Gemini API key configured' : 'Configure Gemini API Key'}
+              title={hasKey ? 'Gemini API key & Rate Limiter settings' : 'Configure Gemini API Key'}
               onClick={() => setShowKeyConfig((s) => !s)}
             >
-              🔑 {hasKey ? 'AI Connected' : 'Connect Key'}
+              ⚙️ {hasKey ? 'Limits & Key' : 'Connect Key'}
             </button>
             <button type="button" className="voice-modal-close" onClick={onClose} aria-label="Close modal">
               ✕
@@ -243,39 +291,94 @@ export function VoiceLetterModal({
           </div>
         </header>
 
-        {/* API Key Drawer */}
+        {/* API Key & Rate Limits Drawer */}
         {showKeyConfig && (
           <div className="voice-api-drawer">
             <div className="voice-api-head">
-              <strong>Google Gemini API Key</strong>
-              <small>Optional: Free tier available at aistudio.google.com</small>
+              <strong>Google Gemini Free Tier Rate Limiter</strong>
+              <small>Free Limits: 15 RPM · 1,500 RPD</small>
             </div>
-            <p className="voice-api-note">
-              Connect your free Gemini key for full emotional AI writing and Hinglish voice translation. Without a key, our smart local structuring parser will still format your paragraphs cleanly.
-            </p>
-            <div className="voice-api-input-row">
-              <input
-                type="password"
-                placeholder="AIzaSy..."
-                value={apiKeyInput}
-                onChange={(e) => setApiKeyInput(e.target.value)}
-              />
-              <button type="button" className="btn primary small" onClick={handleSaveApiKey}>
-                Save Key
-              </button>
-              {apiKeyInput && (
+
+            {/* Live Meter Stats */}
+            <div className="voice-rate-meters">
+              <div className="meter-card">
+                <div className="meter-info">
+                  <span>Minute Window (RPM)</span>
+                  <strong>{rateStatus.rpmUsed} / {rateStatus.rpmLimit} reqs</strong>
+                </div>
+                <div className="meter-bar-track">
+                  <div
+                    className={`meter-bar-fill ${rateStatus.rpmUsed >= 12 ? 'warn' : ''}`}
+                    style={{ width: `${Math.min(100, (rateStatus.rpmUsed / rateStatus.rpmLimit) * 100)}%` }}
+                  />
+                </div>
+                <span className="meter-sub">
+                  {rateStatus.rpmRemaining > 0
+                    ? `${rateStatus.rpmRemaining} requests remaining this minute`
+                    : `Rate limit hit! Resets in ${rateStatus.waitSeconds}s`}
+                </span>
+              </div>
+
+              <div className="meter-card">
+                <div className="meter-info">
+                  <span>Daily Quota (RPD)</span>
+                  <strong>{rateStatus.dailyCount} / {rateStatus.rpdLimit} reqs</strong>
+                </div>
+                <div className="meter-bar-track">
+                  <div
+                    className="meter-bar-fill"
+                    style={{ width: `${Math.min(100, (rateStatus.dailyCount / rateStatus.rpdLimit) * 100)}%` }}
+                  />
+                </div>
+                <span className="meter-sub">{rateStatus.rpdRemaining} requests left today</span>
+              </div>
+            </div>
+
+            {rateStatus.isCoolingDown && (
+              <div className="voice-cooldown-box">
+                <span>⏳ Active Cooldown: <strong>{rateStatus.cooldownSecondsLeft}s remaining</strong></span>
                 <button
                   type="button"
-                  className="btn ghost small"
+                  className="voice-reset-cooldown"
                   onClick={() => {
-                    setApiKeyInput('');
-                    saveGeminiApiKey('');
-                    setHasKey(false);
+                    clearRateLimitCooldown();
+                    setRateStatus(getRateLimitStatus());
                   }}
                 >
-                  Clear
+                  Clear Cooldown
                 </button>
-              )}
+              </div>
+            )}
+
+            <div className="voice-api-key-section">
+              <p className="voice-api-note">
+                Connect your free key from <a href="https://aistudio.google.com" target="_blank" rel="noreferrer">aistudio.google.com</a>. If the 15 RPM free limit is reached, Antigravity gracefully falls back to the smart local parser so you are never blocked.
+              </p>
+              <div className="voice-api-input-row">
+                <input
+                  type="password"
+                  placeholder="AIzaSy..."
+                  value={apiKeyInput}
+                  onChange={(e) => setApiKeyInput(e.target.value)}
+                />
+                <button type="button" className="btn primary small" onClick={handleSaveApiKey}>
+                  Save Key
+                </button>
+                {apiKeyInput && (
+                  <button
+                    type="button"
+                    className="btn ghost small"
+                    onClick={() => {
+                      setApiKeyInput('');
+                      saveGeminiApiKey('');
+                      setHasKey(false);
+                      setRateStatus(getRateLimitStatus());
+                    }}
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -346,7 +449,7 @@ export function VoiceLetterModal({
                   <div className="voice-active-indicator">
                     <span className="live-dot" />
                     <strong>Listening in {lang === 'en-IN' ? 'Hinglish' : lang}…</strong>
-                    <span>Speak your heart out without worrying about formatting</span>
+                    <span>Speak freely without worrying about punctuation or formatting</span>
                   </div>
                 ) : isRecordingFallback ? (
                   <div className="voice-active-indicator">
@@ -417,27 +520,50 @@ export function VoiceLetterModal({
               <button type="button" className="btn ghost" onClick={onClose}>
                 Cancel
               </button>
+
+              {/* Instant Smart Local button to bypass API quota */}
+              {hasKey && (
+                <button
+                  type="button"
+                  className="btn ghost small voice-local-quick-btn"
+                  disabled={(!transcript.trim() && !interim) || isProcessing}
+                  onClick={() => runAiPolish(true)}
+                  title="Format instantly with smart local parser without consuming Gemini quota"
+                >
+                  🪄 Smart Local (No Quota)
+                </button>
+              )}
+
               <button
                 type="button"
-                className="btn primary voice-polish-cta"
+                className={`btn primary voice-polish-cta ${!rateStatus.available ? 'cooling' : ''}`}
                 disabled={(!transcript.trim() && !interim && !recordedAudioBlob) || isProcessing}
-                onClick={runAiPolish}
+                onClick={() => runAiPolish(false)}
               >
-                {isProcessing ? '✨ Weaving into Letter…' : '✨ Polish into Letter with AI'}
+                {isProcessing
+                  ? '✨ Weaving into Letter…'
+                  : !rateStatus.available
+                  ? `⏳ Wait ${rateStatus.waitSeconds}s (or Polish Locally)`
+                  : '✨ Polish into Letter with AI'}
               </button>
             </div>
           </div>
         ) : (
           /* Polished Letter View */
           <div className="voice-result-body">
-            <div className="voice-result-banner">
-              <span className="voice-sparkle">✨</span>
+            <div className={`voice-result-banner ${polished?.rateLimited ? 'rate-limited' : ''}`}>
+              <span className="voice-sparkle">{polished?.rateLimited ? '⏳' : '✨'}</span>
               <div>
-                <strong>Your letter has been structured and rewritten.</strong>
+                <strong>
+                  {polished?.rateLimited
+                    ? 'Gemini Rate Limit Active · Formatted using Smart Local Parser'
+                    : 'Your letter has been structured and rewritten.'}
+                </strong>
                 <span className="voice-result-source">
-                  {polished?.source === 'gemini'
-                    ? 'Polished using Gemini AI with heartfelt Hinglish phrasing'
-                    : 'Structured with smart local speech parser'}
+                  {polished?.errorNotice ||
+                    (polished?.source === 'gemini'
+                      ? 'Polished using Gemini AI with heartfelt Hinglish phrasing'
+                      : 'Structured with smart local speech parser')}
                 </span>
               </div>
             </div>
