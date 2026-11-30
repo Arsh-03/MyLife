@@ -4,7 +4,6 @@ import { unseal, openFile } from '../lib/lock';
 import { VoiceNote } from './VoiceNote';
 import { playLetterSong, stopLetterSong, primeLetterAudio } from '../lib/audio';
 import { sendGuestLetter } from '../lib/visit';
-import { VoiceLetterModal } from './VoiceLetterModal';
 
 // letters unlocked during this visit (so a person isn't asked twice)
 const unlocked = new Map();
@@ -114,7 +113,6 @@ function ComposeLetterModal({ initialTo = '', replyToId = null, onClose }) {
   const [message, setMessage] = useState('');
   const [state, setState] = useState('idle'); // idle | sending | sent | error
   const [error, setError] = useState('');
-  const [showVoiceModal, setShowVoiceModal] = useState(false);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -168,17 +166,6 @@ function ComposeLetterModal({ initialTo = '', replyToId = null, onClose }) {
               placeholder="Your email or social handle (optional, if you’d like a reply)"
               onChange={(e) => setEmail(e.target.value)}
             />
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: 13, color: 'rgba(255, 230, 210, 0.7)' }}>Your Words</span>
-              <button
-                type="button"
-                className="compose-voice-btn"
-                onClick={() => setShowVoiceModal(true)}
-                title="Speak in Hinglish or English to structure this letter with AI"
-              >
-                🎙️✨ Speak your letter (AI)
-              </button>
-            </div>
             <textarea
               value={message}
               rows={6}
@@ -198,17 +185,6 @@ function ComposeLetterModal({ initialTo = '', replyToId = null, onClose }) {
           </>
         )}
       </form>
-
-      <VoiceLetterModal
-        isOpen={showVoiceModal}
-        onClose={() => setShowVoiceModal(false)}
-        initialRecipient={initialTo || 'Me'}
-        initialText={message}
-        title={replyToId ? 'Speak your reply' : 'Speak your letter'}
-        onApply={({ fullText }) => {
-          setMessage(fullText);
-        }}
-      />
     </div>
   );
 }
