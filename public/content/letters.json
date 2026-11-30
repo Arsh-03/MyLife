@@ -12,7 +12,8 @@
     ],
     "signoff": "Your son",
     "photos": [],
-    "song": null
+    "song": null,
+    "voice": null
   },
   {
     "id": "dad",
@@ -27,7 +28,8 @@
     ],
     "signoff": "Your son",
     "photos": [],
-    "song": null
+    "song": null,
+    "voice": null
   },
   {
     "id": "sister",
@@ -42,7 +44,8 @@
     ],
     "signoff": "Your brother",
     "photos": [],
-    "song": null
+    "song": null,
+    "voice": null
   },
   {
     "id": "grandpa",
@@ -57,7 +60,8 @@
     ],
     "signoff": "Your grandson",
     "photos": [],
-    "song": null
+    "song": null,
+    "voice": null
   },
   {
     "id": "friends",
@@ -72,7 +76,8 @@
     ],
     "signoff": "Always",
     "photos": [],
-    "song": null
+    "song": null,
+    "voice": null
   },
   {
     "id": "me",
@@ -87,7 +92,8 @@
     ],
     "signoff": "Me, at twenty",
     "photos": [],
-    "song": null
+    "song": null,
+    "voice": null
   },
   {
     "id": "jh19ukg",

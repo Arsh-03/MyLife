@@ -1,8 +1,7 @@
-import React, { useState, useRef, useMemo } from 'react';
+import React, { useState, useRef, useMemo, useEffect } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
-import { segZ, pathX, elevAt, terrainH } from './layout';
+import { segZ, pathX, elevAt } from './layout';
 import { sfx } from '../lib/audio';
 import { glowTexture } from '../lib/textures';
 
@@ -10,8 +9,6 @@ import { glowTexture } from '../lib/textures';
    2017 — "Growing Up" (Pokémon GO Encounter)
    ========================================================================= */
 export function PokemonEncounter({ s }) {
-  const [caught, setCaught] = useState(false);
-  const [badgeText, setBadgeText] = useState(null);
   const ballRef = useRef();
   const wildRef = useRef();
   const stateRef = useRef({ phase: 'idle', t: 0, wiggles: 0 });
@@ -20,15 +17,11 @@ export function PokemonEncounter({ s }) {
   const x = pathX(z) + 4.8;
   const y = elevAt(z);
 
-  const pokemonList = ['PIKACHU ⚡', 'CHARMANDER 🔥', 'GENGAR 👻', 'SNORLAX 💤'];
-
   const handleThrow = (e) => {
     e.stopPropagation();
     if (stateRef.current.phase === 'throwing') return;
     sfx('bounce');
     stateRef.current = { phase: 'throwing', t: 0, wiggles: 0 };
-    setCaught(false);
-    setBadgeText('Catching…');
   };
 
   useFrame((_, delta) => {
@@ -60,11 +53,7 @@ export function PokemonEncounter({ s }) {
       ballRef.current.rotation.z = wobble;
       if (st.t > 1.8) {
         st.phase = 'caught';
-        setCaught(true);
         sfx('pop');
-        const pkm = pokemonList[Math.floor(Math.random() * pokemonList.length)];
-        setBadgeText(`✨ Gotcha! ${pkm} caught! ⭐ +100 XP`);
-        setTimeout(() => setBadgeText(null), 3500);
       }
     } else if (st.phase === 'caught' || st.phase === 'idle') {
       ballRef.current.position.set(x, y + 0.35, z);
@@ -118,13 +107,6 @@ export function PokemonEncounter({ s }) {
           <meshBasicMaterial color="#ffee66" wireframe />
         </mesh>
       </group>
-
-      {/* Floating Badge Feedback */}
-      {badgeText && (
-        <Html center position={[x, y + 1.4, z - 0.9]} zIndexRange={[15, 0]}>
-          <div className="interact-badge">{badgeText}</div>
-        </Html>
-      )}
     </group>
   );
 }
@@ -133,8 +115,6 @@ export function PokemonEncounter({ s }) {
    2018 — "Curious" (Seventh Standard Football & Schoolbags Goal)
    ========================================================================= */
 export function SchoolFootball({ s }) {
-  const [score, setScore] = useState(0);
-  const [badgeText, setBadgeText] = useState(null);
   const ballRef = useRef();
   const stateRef = useRef({ inFlight: false, t: 0, p0: null, v: new THREE.Vector3() });
 
@@ -155,9 +135,6 @@ export function SchoolFootball({ s }) {
       p0: new THREE.Vector3(x, y + 0.32, z),
       v: new THREE.Vector3(goalX - x + (Math.random() - 0.5) * 0.8, 4.8, goalZ - z),
     };
-    setScore((prev) => prev + 1);
-    setBadgeText('⚽ GOAAAL! Seventh Standard Champions!');
-    setTimeout(() => setBadgeText(null), 3000);
   };
 
   useFrame((_, delta) => {
@@ -176,7 +153,7 @@ export function SchoolFootball({ s }) {
 
       if (progress >= 1) {
         st.inFlight = false;
-        // Roll back after 1.8s
+        // Reset ball softly after goal
         setTimeout(() => {
           if (ballRef.current) {
             ballRef.current.position.set(x, y + 0.32, z);
@@ -215,103 +192,6 @@ export function SchoolFootball({ s }) {
         <sphereGeometry args={[0.34, 18, 14]} />
         <meshStandardMaterial color="#f0f0f0" roughness={0.35} />
       </mesh>
-
-      {/* Score / Goal celebration tag */}
-      {badgeText && (
-        <Html center position={[goalX, y + 1.8, goalZ]} zIndexRange={[15, 0]}>
-          <div className="interact-badge">
-            {badgeText} {score > 1 ? `(${score} goals)` : ''}
-          </div>
-        </Html>
-      )}
-    </group>
-  );
-}
-
-/* =========================================================================
-   2019 — "Eighth Standard" (Rubik's Speedcubing & PB Timer)
-   ========================================================================= */
-export function SpeedCubeDesk({ s }) {
-  const [solved, setSolved] = useState(false);
-  const [badgeText, setBadgeText] = useState(null);
-  const cubeRef = useRef();
-  const rotatingRef = useRef(false);
-
-  const z = segZ(s, 0.52);
-  const x = pathX(z) + 4.2;
-  const y = elevAt(z);
-
-  const handleCubeClick = (e) => {
-    e.stopPropagation();
-    if (rotatingRef.current) return;
-    rotatingRef.current = true;
-    sfx('click');
-    setSolved((prev) => !prev);
-    const time = (11 + Math.random() * 4).toFixed(2);
-    setBadgeText(`⏱️ ${time}s — NEW PB! Rubik’s Solved! ✨`);
-    setTimeout(() => {
-      rotatingRef.current = false;
-    }, 800);
-    setTimeout(() => setBadgeText(null), 3500);
-  };
-
-  useFrame((_, delta) => {
-    if (!cubeRef.current) return;
-    if (rotatingRef.current) {
-      cubeRef.current.rotation.x += delta * 12;
-      cubeRef.current.rotation.y += delta * 16;
-    } else {
-      cubeRef.current.rotation.y += delta * 0.4;
-    }
-  });
-
-  return (
-    <group position={[0, 0, 0]}>
-      {/* Wooden School Desk */}
-      <mesh position={[x, y + 0.6, z]}>
-        <boxGeometry args={[1.6, 0.08, 1.1]} />
-        <meshStandardMaterial color="#845330" roughness={0.8} />
-      </mesh>
-      {/* Desk Legs */}
-      {[-0.65, 0.65].map((dx, i) =>
-        [-0.4, 0.4].map((dz, j) => (
-          <mesh key={`${i}-${j}`} position={[x + dx, y + 0.3, z + dz]}>
-            <cylinderGeometry args={[0.04, 0.04, 0.6, 6]} />
-            <meshStandardMaterial color="#2d2218" roughness={0.85} />
-          </mesh>
-        ))
-      )}
-
-      {/* Speedstack Timer Mat */}
-      <mesh position={[x, y + 0.65, z]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[1.2, 0.55]} />
-        <meshBasicMaterial color="#1a1c22" />
-      </mesh>
-
-      {/* Interactive 3D Rubik's Cube */}
-      <group
-        ref={cubeRef}
-        position={[x, y + 0.88, z]}
-        onClick={handleCubeClick}
-        onPointerOver={(e) => (e.stopPropagation(), (document.body.style.cursor = 'pointer'))}
-        onPointerOut={() => (document.body.style.cursor = '')}
-      >
-        <mesh>
-          <boxGeometry args={[0.42, 0.42, 0.42]} />
-          <meshStandardMaterial color={solved ? '#22cc66' : '#ee8822'} roughness={0.2} metalness={0.1} />
-        </mesh>
-        {/* Subtle glow */}
-        <sprite position={[0, 0, 0]} scale={[1.2, 1.2, 1]}>
-          <spriteMaterial map={glowTexture()} color="#ffaa44" transparent opacity={0.4} blending={THREE.AdditiveBlending} depthWrite={false} />
-        </sprite>
-      </group>
-
-      {/* Stopwatch Badge */}
-      {badgeText && (
-        <Html center position={[x, y + 1.6, z]} zIndexRange={[15, 0]}>
-          <div className="interact-badge">{badgeText}</div>
-        </Html>
-      )}
     </group>
   );
 }
@@ -321,7 +201,6 @@ export function SpeedCubeDesk({ s }) {
    ========================================================================= */
 export function NightRoomGaming({ s }) {
   const [lampOn, setLampOn] = useState(true);
-  const [badgeText, setBadgeText] = useState(null);
   const phoneRef = useRef();
 
   const z = segZ(s, 0.50);
@@ -332,15 +211,11 @@ export function NightRoomGaming({ s }) {
     e.stopPropagation();
     sfx('click');
     setLampOn((prev) => !prev);
-    setBadgeText(lampOn ? '🌙 Night mode' : '💡 Warm desk light');
-    setTimeout(() => setBadgeText(null), 2500);
   };
 
   const handlePhonePlay = (e) => {
     e.stopPropagation();
     sfx('pop');
-    setBadgeText('🎮 SQUAD ONLINE: "One more game at 2 AM?" 🏆 BOOYAH!');
-    setTimeout(() => setBadgeText(null), 3500);
   };
 
   useFrame((_, delta) => {
@@ -356,7 +231,7 @@ export function NightRoomGaming({ s }) {
         <boxGeometry args={[2.0, 0.08, 1.2]} />
         <meshStandardMaterial color="#40281c" roughness={0.7} />
       </mesh>
-      {/* Legs */}
+      {/* Desk Legs */}
       {[-0.85, 0.85].map((dx, i) =>
         [-0.45, 0.45].map((dz, j) => (
           <mesh key={`${i}-${j}`} position={[x + dx, y + 0.3, z + dz]}>
@@ -417,138 +292,343 @@ export function NightRoomGaming({ s }) {
           <spriteMaterial map={glowTexture()} color="#00e1ff" transparent opacity={0.5} blending={THREE.AdditiveBlending} depthWrite={false} />
         </sprite>
       </group>
-
-      {/* Status Feedback Badge */}
-      {badgeText && (
-        <Html center position={[x, y + 1.5, z]} zIndexRange={[15, 0]}>
-          <div className="interact-badge">{badgeText}</div>
-        </Html>
-      )}
     </group>
   );
 }
 
 /* =========================================================================
-   2021 — "Lanterns" (Tribute Lantern Release & Memorial Bell)
+   2021 — "Lanterns" (Tribute Sky Lantern & Temple Bell)
+   Matches the exact warm golden amber color and shape of the sky lanterns
    ========================================================================= */
 export function TributeLanterns({ s }) {
   const [released, setReleased] = useState(false);
-  const [badgeText, setBadgeText] = useState(null);
   const lanternRef = useRef();
   const heightRef = useRef(0);
+  const bellRef = useRef();
+  const bellSwingRef = useRef(0);
 
   const z = segZ(s, 0.48);
-  const x = pathX(z) + 5.2;
+  const x = pathX(z) + 4.6;
   const y = elevAt(z);
 
   const handleReleaseLantern = (e) => {
     e.stopPropagation();
     sfx('pop');
     setReleased(true);
-    setBadgeText('✨ Some lights don’t go out. They just rise higher.');
-    setTimeout(() => setBadgeText(null), 4000);
   };
 
   const handleRingBell = (e) => {
     e.stopPropagation();
     sfx('bell');
-    setBadgeText('🔔 The school gates opened again.');
-    setTimeout(() => setBadgeText(null), 3000);
+    bellSwingRef.current = 1.0;
   };
 
   useFrame((_, delta) => {
+    // Floating tribute lantern ascending to join the sky of lanterns
     if (released && lanternRef.current) {
-      heightRef.current += delta * 2.2;
+      heightRef.current += delta * 2.4;
       lanternRef.current.position.y = y + 0.9 + heightRef.current;
-      lanternRef.current.position.x = x + Math.sin(heightRef.current * 0.8) * 0.4;
-      lanternRef.current.rotation.y += delta * 0.4;
+      lanternRef.current.position.x = x + Math.sin(heightRef.current * 0.7) * 0.5;
+      lanternRef.current.position.z = z - heightRef.current * 0.4;
+      lanternRef.current.rotation.y += delta * 0.3;
+    }
+    // Bell swinging decay
+    if (bellRef.current && bellSwingRef.current > 0) {
+      bellSwingRef.current = Math.max(0, bellSwingRef.current - delta * 1.5);
+      bellRef.current.rotation.z = Math.sin(bellSwingRef.current * Math.PI * 6) * bellSwingRef.current * 0.25;
     }
   });
 
   return (
     <group position={[0, 0, 0]}>
-      {/* Stone Plinth Shrine */}
-      <mesh position={[x, y + 0.4, z]}>
-        <boxGeometry args={[1.8, 0.8, 1.4]} />
-        <meshStandardMaterial color="#4a4d52" roughness={0.9} />
+      {/* Rustic low wooden post */}
+      <mesh position={[x, y + 0.3, z]}>
+        <cylinderGeometry args={[0.42, 0.48, 0.6, 8]} />
+        <meshStandardMaterial color="#443224" roughness={0.85} />
       </mesh>
 
-      {/* Bronze School Bell on Frame */}
+      {/* Small Bronze Temple Bell */}
       <group
-        position={[x - 0.5, y + 1.1, z]}
+        position={[x - 0.7, y + 0.95, z]}
         onClick={handleRingBell}
         onPointerOver={(e) => (e.stopPropagation(), (document.body.style.cursor = 'pointer'))}
         onPointerOut={() => (document.body.style.cursor = '')}
       >
-        <mesh position={[0, 0.1, 0]}>
-          <cylinderGeometry args={[0.08, 0.22, 0.32, 12]} />
-          <meshStandardMaterial color="#c59844" metalness={0.7} roughness={0.3} />
+        {/* Bell Stand Post & Crossbeam */}
+        <mesh position={[0, 0.2, 0]}>
+          <cylinderGeometry args={[0.03, 0.03, 0.8, 6]} />
+          <meshStandardMaterial color="#2d2218" />
         </mesh>
+        <mesh position={[0.15, 0.58, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.025, 0.025, 0.35, 6]} />
+          <meshStandardMaterial color="#2d2218" />
+        </mesh>
+        {/* Swinging Bronze Bell */}
+        <group ref={bellRef} position={[0.26, 0.48, 0]}>
+          <mesh>
+            <cylinderGeometry args={[0.07, 0.18, 0.26, 12]} />
+            <meshStandardMaterial color="#c59844" metalness={0.75} roughness={0.3} />
+          </mesh>
+        </group>
       </group>
 
-      {/* Floating Tribute Lantern */}
+      {/* Floating Tribute Lantern — EXACT COLOR & SHAPE MATCH TO SCENE LANTERNS */}
       <group
         ref={lanternRef}
-        position={[x + 0.4, y + 0.9, z]}
+        position={[x + 0.1, y + 0.92, z]}
         onClick={handleReleaseLantern}
         onPointerOver={(e) => (e.stopPropagation(), (document.body.style.cursor = 'pointer'))}
         onPointerOut={() => (document.body.style.cursor = '')}
       >
+        {/* Lantern cylindrical paper body matching G.lantern */}
         <mesh>
-          <cylinderGeometry args={[0.3, 0.22, 0.65, 10]} />
-          <meshStandardMaterial color="#ff9944" roughness={0.3} emissive="#ff6611" emissiveIntensity={0.6} />
+          <cylinderGeometry args={[0.42, 0.3, 0.75, 12, 1, true]} />
+          <meshBasicMaterial color={new THREE.Color(2.6, 1.35, 0.55)} side={THREE.DoubleSide} />
         </mesh>
-        <sprite position={[0, 0, 0]} scale={[2.0, 2.0, 1]}>
-          <spriteMaterial map={glowTexture()} color="#ffaa55" transparent opacity={0.6} blending={THREE.AdditiveBlending} depthWrite={false} />
+        {/* Inner warm flame core */}
+        <mesh position={[0, -0.15, 0]}>
+          <sphereGeometry args={[0.08, 8, 8]} />
+          <meshBasicMaterial color={new THREE.Color(3.5, 2.5, 1.2)} />
+        </mesh>
+        {/* Warm golden-amber halo matching other lanterns */}
+        <sprite position={[0, 0, 0]} scale={[2.4, 2.4, 1]}>
+          <spriteMaterial
+            map={glowTexture()}
+            color="#ffb45e"
+            transparent
+            opacity={0.8}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+          />
         </sprite>
       </group>
-
-      {/* Floating Feedback Badge */}
-      {badgeText && (
-        <Html center position={[x, y + 2.0, z]} zIndexRange={[15, 0]}>
-          <div className="interact-badge">{badgeText}</div>
-        </Html>
-      )}
     </group>
   );
 }
 
 /* =========================================================================
    2022 — "Passing Out" (Drawing Competition Easel & Farewell Shirt)
+   Features a rich, beautiful pastel landscape painting on the easel canvas
    ========================================================================= */
+function drawEaselArtwork(canvas, stage) {
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  // Textured canvas base (warm linen paper)
+  ctx.fillStyle = '#faf5ec';
+  ctx.fillRect(0, 0, w, h);
+
+  if (stage === 0) {
+    // Stage 0: Delicate pencil & pastel sketch outline
+    ctx.strokeStyle = 'rgba(75, 62, 54, 0.5)';
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // Mountain silhouettes
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.56);
+    ctx.lineTo(w * 0.28, h * 0.4);
+    ctx.lineTo(w * 0.55, h * 0.5);
+    ctx.lineTo(w * 0.78, h * 0.36);
+    ctx.lineTo(w, h * 0.46);
+    ctx.stroke();
+
+    // Foreground rolling meadow
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.68);
+    ctx.bezierCurveTo(w * 0.35, h * 0.6, w * 0.65, h * 0.74, w, h * 0.66);
+    ctx.stroke();
+
+    // Tree sketch
+    ctx.beginPath();
+    ctx.moveTo(w * 0.22, h * 0.7);
+    ctx.lineTo(w * 0.24, h * 0.48);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(w * 0.24, h * 0.42, 36, 0, Math.PI * 2);
+    ctx.arc(w * 0.31, h * 0.44, 28, 0, Math.PI * 2);
+    ctx.arc(w * 0.17, h * 0.45, 24, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Setting sun sketch
+    ctx.beginPath();
+    ctx.arc(w * 0.68, h * 0.36, 26, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(85, 70, 60, 0.35)';
+    ctx.font = 'italic 16px serif';
+    ctx.fillText('St. Mary\'s Drawing Competition — 2022', 20, h - 20);
+    return;
+  }
+
+  // Stages 1, 2, 3: Rich painted landscape
+  // 1. Sky Gradient
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.65);
+  if (stage === 1) {
+    skyGrad.addColorStop(0, '#d2e2ee');
+    skyGrad.addColorStop(0.5, '#fae1c6');
+    skyGrad.addColorStop(1, '#fed0ab');
+  } else {
+    // Rich sunset
+    skyGrad.addColorStop(0, '#586088');
+    skyGrad.addColorStop(0.35, '#b86e82');
+    skyGrad.addColorStop(0.65, '#f49464');
+    skyGrad.addColorStop(1, '#ffc472');
+  }
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, w, h * 0.65);
+
+  // 2. Setting Sun
+  const sunX = w * 0.68;
+  const sunY = h * 0.36;
+  const sunGlow = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, stage >= 2 ? 75 : 42);
+  sunGlow.addColorStop(0, 'rgba(255, 255, 245, 1)');
+  sunGlow.addColorStop(0.3, stage >= 2 ? 'rgba(255, 215, 120, 0.85)' : 'rgba(255, 220, 150, 0.6)');
+  sunGlow.addColorStop(0.8, 'rgba(255, 170, 90, 0.25)');
+  sunGlow.addColorStop(1, 'rgba(255, 150, 80, 0)');
+  ctx.fillStyle = sunGlow;
+  ctx.beginPath();
+  ctx.arc(sunX, sunY, stage >= 2 ? 75 : 42, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 3. Clouds (Anime anime style)
+  ctx.fillStyle = stage >= 2 ? 'rgba(255, 242, 224, 0.65)' : 'rgba(255, 255, 255, 0.45)';
+  const drawCloud = (cx, cy, r) => {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.arc(cx + r * 0.8, cy + r * 0.2, r * 0.7, 0, Math.PI * 2);
+    ctx.arc(cx - r * 0.7, cy + r * 0.25, r * 0.6, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  drawCloud(w * 0.3, h * 0.22, 26);
+  drawCloud(w * 0.84, h * 0.17, 20);
+
+  // 4. Distant Mountains
+  ctx.fillStyle = stage === 1 ? '#9fa8b6' : stage === 2 ? '#685675' : '#504060';
+  ctx.beginPath();
+  ctx.moveTo(0, h * 0.58);
+  ctx.lineTo(w * 0.28, h * 0.4);
+  ctx.lineTo(w * 0.55, h * 0.5);
+  ctx.lineTo(w * 0.78, h * 0.36);
+  ctx.lineTo(w, h * 0.46);
+  ctx.lineTo(w, h);
+  ctx.lineTo(0, h);
+  ctx.closePath();
+  ctx.fill();
+
+  // 5. Midground Hills
+  ctx.fillStyle = stage === 1 ? '#86aa7a' : stage === 2 ? '#44664c' : '#35533e';
+  ctx.beginPath();
+  ctx.moveTo(0, h * 0.66);
+  ctx.bezierCurveTo(w * 0.35, h * 0.56, w * 0.7, h * 0.66, w, h * 0.6);
+  ctx.lineTo(w, h);
+  ctx.lineTo(0, h);
+  ctx.closePath();
+  ctx.fill();
+
+  // 6. Foreground Lush Meadow
+  const groundGrad = ctx.createLinearGradient(0, h * 0.66, 0, h);
+  groundGrad.addColorStop(0, stage >= 2 ? '#2c4a34' : '#6b9560');
+  groundGrad.addColorStop(1, stage >= 2 ? '#1b3022' : '#4e7443');
+  ctx.fillStyle = groundGrad;
+  ctx.beginPath();
+  ctx.moveTo(0, h * 0.74);
+  ctx.bezierCurveTo(w * 0.4, h * 0.66, w * 0.65, h * 0.78, w, h * 0.71);
+  ctx.lineTo(w, h);
+  ctx.lineTo(0, h);
+  ctx.closePath();
+  ctx.fill();
+
+  // 7. Tree on Left
+  const trunkX = w * 0.22;
+  const trunkBaseY = h * 0.8;
+  ctx.fillStyle = '#241916';
+  ctx.beginPath();
+  ctx.moveTo(trunkX - 6, trunkBaseY);
+  ctx.quadraticCurveTo(trunkX, h * 0.58, trunkX - 3, h * 0.46);
+  ctx.lineTo(trunkX + 4, h * 0.46);
+  ctx.quadraticCurveTo(trunkX + 6, h * 0.58, trunkX + 7, trunkBaseY);
+  ctx.closePath();
+  ctx.fill();
+
+  // Foliage
+  const drawFoliage = (fcx, fcy, fr, col) => {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(fcx, fcy, fr, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  const leafColor = stage === 1 ? '#d67460' : stage === 2 ? '#e05642' : '#e64032';
+  const leafShadow = stage === 1 ? '#9e4c40' : '#94291e';
+  const leafHighlight = stage === 1 ? '#f5a08a' : '#ff8368';
+
+  drawFoliage(trunkX - 10, h * 0.44, 34, leafShadow);
+  drawFoliage(trunkX + 22, h * 0.42, 38, leafShadow);
+  drawFoliage(trunkX + 4, h * 0.36, 42, leafColor);
+  drawFoliage(trunkX + 16, h * 0.33, 30, leafHighlight);
+  drawFoliage(trunkX - 16, h * 0.37, 26, leafHighlight);
+
+  // 8. Birds in sky
+  if (stage >= 2) {
+    ctx.strokeStyle = 'rgba(40, 30, 45, 0.8)';
+    ctx.lineWidth = 2.2;
+    const drawBird = (bx, by, s) => {
+      ctx.beginPath();
+      ctx.arc(bx - s * 4, by, s * 4, Math.PI * 1.2, Math.PI * 1.9);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(bx + s * 4, by, s * 4, Math.PI * 1.1, Math.PI * 1.8);
+      ctx.stroke();
+    };
+    drawBird(w * 0.46, h * 0.28, 1.4);
+    drawBird(w * 0.52, h * 0.23, 1.2);
+    drawBird(w * 0.57, h * 0.28, 1.0);
+  }
+
+  // 9. Artist Signature
+  if (stage === 3) {
+    ctx.fillStyle = '#fcebd8';
+    ctx.font = 'italic 15px serif';
+    ctx.fillText('Arsh · 2022', w - 100, h - 18);
+  }
+}
+
 export function FarewellEaselAndShirt({ s }) {
-  const [paintCount, setPaintCount] = useState(0);
-  const [badgeText, setBadgeText] = useState(null);
+  const [paintStage, setPaintStage] = useState(0);
+  const [signed, setSigned] = useState(false);
 
   const z = segZ(s, 0.52);
   const x = pathX(z) - 4.8;
   const y = elevAt(z);
 
-  const paintTitles = [
-    'Drawing Competition 🎨 First sketch!',
-    'Vibrant watercolor splashes!',
-    'Not an artist, but loved every minute of it!',
-    'Masterpiece complete! 🌟',
-  ];
+  // Canvas texture generator for the easel painting
+  const canvasTex = useMemo(() => {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 400;
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return { canvas: c, texture: t };
+  }, []);
+
+  useEffect(() => {
+    drawEaselArtwork(canvasTex.canvas, paintStage);
+    canvasTex.texture.needsUpdate = true;
+  }, [paintStage, canvasTex]);
 
   const handleEaselClick = (e) => {
     e.stopPropagation();
     sfx('rustle');
-    setPaintCount((prev) => (prev + 1) % paintTitles.length);
-    setBadgeText(paintTitles[paintCount]);
-    setTimeout(() => setBadgeText(null), 3000);
+    setPaintStage((prev) => (prev + 1) % 4);
   };
 
   const handleShirtClick = (e) => {
     e.stopPropagation();
     sfx('click');
-    const signatures = [
-      '✍️ Signed: "Never Forget St. Mary\'s! — Sarah"',
-      '✍️ Signed: "Best Friends Forever! — Leo"',
-      '✍️ Signed: "Arsh 2022 — Class of \'22 🎓"',
-    ];
-    setBadgeText(signatures[Math.floor(Math.random() * signatures.length)]);
-    setTimeout(() => setBadgeText(null), 3200);
+    setSigned((prev) => !prev);
   };
 
   return (
@@ -573,18 +653,16 @@ export function FarewellEaselAndShirt({ s }) {
           <cylinderGeometry args={[0.03, 0.03, 1.8, 6]} />
           <meshStandardMaterial color="#7a5230" roughness={0.8} />
         </mesh>
-        {/* Canvas Board */}
-        <mesh position={[0, 1.1, 0.12]} rotation={[-0.15, 0, 0]}>
-          <boxGeometry args={[1.1, 0.85, 0.05]} />
-          <meshStandardMaterial color={paintCount > 0 ? '#ffeedd' : '#ffffff'} roughness={0.4} />
+        {/* Easel Board Backing */}
+        <mesh position={[0, 1.1, 0.11]} rotation={[-0.15, 0, 0]}>
+          <boxGeometry args={[1.12, 0.88, 0.04]} />
+          <meshStandardMaterial color="#5c3a21" roughness={0.9} />
         </mesh>
-        {/* Paint splashes */}
-        {paintCount > 0 && (
-          <mesh position={[0, 1.1, 0.16]} rotation={[-0.15, 0, 0]}>
-            <circleGeometry args={[0.28, 8]} />
-            <meshBasicMaterial color={paintCount === 1 ? '#e8455a' : paintCount === 2 ? '#3b92ee' : '#eebb22'} />
-          </mesh>
-        )}
+        {/* Real Painting Canvas with Painterly Landscape */}
+        <mesh position={[0, 1.1, 0.14]} rotation={[-0.15, 0, 0]}>
+          <planeGeometry args={[1.06, 0.82]} />
+          <meshBasicMaterial map={canvasTex.texture} />
+        </mesh>
       </group>
 
       {/* Farewell Shirt on Hanger Stand */}
@@ -608,14 +686,14 @@ export function FarewellEaselAndShirt({ s }) {
           <cylinderGeometry args={[0.16, 0.2, 0.1, 8]} />
           <meshStandardMaterial color="#eef0f2" />
         </mesh>
+        {/* Signatures overlay on shirt */}
+        {signed && (
+          <mesh position={[0, 1.1, 0.12]}>
+            <planeGeometry args={[0.6, 0.65]} />
+            <meshBasicMaterial color="#1a2244" transparent opacity={0.65} />
+          </mesh>
+        )}
       </group>
-
-      {/* Floating Feedback Badge */}
-      {badgeText && (
-        <Html center position={[x, y + 1.9, z]} zIndexRange={[15, 0]}>
-          <div className="interact-badge">{badgeText}</div>
-        </Html>
-      )}
     </group>
   );
 }
@@ -625,7 +703,6 @@ export function FarewellEaselAndShirt({ s }) {
    ========================================================================= */
 export function ChessFeverTable({ s }) {
   const [moveStep, setMoveStep] = useState(0);
-  const [badgeText, setBadgeText] = useState(null);
   const knightRef = useRef();
 
   const z = segZ(s, 0.50);
@@ -633,19 +710,16 @@ export function ChessFeverTable({ s }) {
   const y = elevAt(z);
 
   const moves = [
-    { notation: '♞ 1. Nf3! — RLS Midnight Opening', xOff: 0.12, zOff: 0.18 },
-    { notation: '♟ 2. e4! — Tactical Sicilian Defense', xOff: -0.15, zOff: 0.12 },
-    { notation: '♛ 3. Qh5! — Queen\'s Gambit Attack', xOff: 0.22, zOff: -0.14 },
-    { notation: '♚ 4. Checkmate! — Chess Fever Champion! 🏆', xOff: 0.05, zOff: -0.22 },
+    { xOff: 0.12, zOff: 0.18 },
+    { xOff: -0.15, zOff: 0.12 },
+    { xOff: 0.22, zOff: -0.14 },
+    { xOff: 0.05, zOff: -0.22 },
   ];
 
   const handleChessMove = (e) => {
     e.stopPropagation();
     sfx('thud');
-    const nextStep = (moveStep + 1) % moves.length;
-    setMoveStep(nextStep);
-    setBadgeText(moves[moveStep].notation);
-    setTimeout(() => setBadgeText(null), 3000);
+    setMoveStep((prev) => (prev + 1) % moves.length);
   };
 
   useFrame((_, delta) => {
@@ -708,13 +782,6 @@ export function ChessFeverTable({ s }) {
           <spriteMaterial map={glowTexture()} color="#ffdd88" transparent opacity={0.45} blending={THREE.AdditiveBlending} depthWrite={false} />
         </sprite>
       </group>
-
-      {/* Floating Chess Notation Badge */}
-      {badgeText && (
-        <Html center position={[x, y + 1.6, z]} zIndexRange={[15, 0]}>
-          <div className="interact-badge">{badgeText}</div>
-        </Html>
-      )}
     </group>
   );
 }

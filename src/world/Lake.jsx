@@ -402,7 +402,9 @@ function MessageLanterns() {
     fetchLanterns()
       .then((l) => {
         if (Array.isArray(l) && l.length > 0) {
-          setList(l.slice(-30));
+          // Chronological order: oldest lanterns at the start, newest at the end
+          const sorted = [...l].sort((a, b) => (a.at || 0) - (b.at || 0));
+          setList(sorted.slice(-30));
         } else {
           setList(DEFAULT_WISHES);
         }
@@ -413,7 +415,8 @@ function MessageLanterns() {
   useEffect(() => {
     const handleNew = (e) => {
       if (e.detail?.message) {
-        setList((prev) => [e.detail, ...(prev.length ? prev : DEFAULT_WISHES)].slice(0, 30));
+        // Newly released lantern is placed at the end of the lake
+        setList((prev) => [...prev, e.detail].slice(-30));
       }
     };
     window.addEventListener('sb-new-lantern', handleNew);
@@ -425,17 +428,19 @@ function MessageLanterns() {
   const placed = useMemo(
     () =>
       items.map((l, i) => {
-        const t = 0.04 + (i / Math.max(items.length - 1, 1)) * 0.82;
+        // Chronological progress: oldest at start (t=0.05), newest at end (t=0.87)
+        const t = 0.05 + (i / Math.max(items.length - 1, 1)) * 0.82;
         const c = lakeCam(t);
         const side = i % 2 === 0 ? -1 : 1;
-        const xSpread = side * (4.2 + (i % 3) * 2.8 + ((i * 7) % 5) * 0.9);
-        const yHeight = LAKE.y + 6.0 + (i % 4) * 3.4 + ((i * 3) % 5) * 1.2;
-        const zPos = c.pos[2] - 14 - (i % 3) * 5;
+        const xSpread = side * (3.8 + (i % 3) * 2.5 + ((i * 7) % 5) * 0.8);
+        const zPos = c.pos[2] - 12 - (i % 3) * 5;
         return {
           ...l,
-          base: [c.pos[0] + xSpread, yHeight, zPos],
+          t,
+          base: [c.pos[0] + xSpread, LAKE.y, zPos],
           ph: (i * 1.9) % (Math.PI * 2),
           seed: ((i * 37) % 100) / 100,
+          targetSkyY: LAKE.y + 4.8 + (i % 4) * 2.2 + ((i * 3) % 5) * 0.7,
         };
       }),
     [items]
@@ -447,14 +452,30 @@ function MessageLanterns() {
     if (!group.current.visible) return;
     const t = clock.elapsedTime;
     const away = riseAway();
+    const curLake = scroll.lake;
+
     placed.forEach((p, i) => {
       const m = refs.current[i];
       if (m) {
-        const swayX = Math.sin(t * 0.35 + p.ph) * 1.4;
-        const swayZ = Math.cos(t * 0.25 + p.ph) * 0.9;
-        const rise = (t * 0.28 + p.seed * 20) % 20;
-        m.position.set(p.base[0] + swayX, p.base[1] + rise + away * 0.8, p.base[2] + swayZ);
-        m.rotation.set(Math.sin(t * 0.5 + p.ph) * 0.05, 0, Math.cos(t * 0.4 + p.ph) * 0.05);
+        // Starts on the water surface and ascends as the player journeys forward across the lake
+        const liftProgress = THREE.MathUtils.clamp((curLake - (p.t - 0.14)) / 0.22, 0, 1);
+        const liftEased = THREE.MathUtils.smoothstep(liftProgress, 0, 1);
+
+        // Water surface bobbing before liftoff
+        const waterY = LAKE.y + 0.42 + Math.sin(t * 1.8 + p.ph) * 0.08;
+        // Rising gracefully into the night sky
+        const skyY = p.targetSkyY + Math.max(0, curLake - p.t) * 12 + ((t * 0.25 + p.seed * 8) % 8) * 0.5;
+
+        const curY = THREE.MathUtils.lerp(waterY, skyY, liftEased) + away * 0.8;
+        const swayX = Math.sin(t * 0.35 + p.ph) * (0.4 + liftEased * 1.0);
+        const swayZ = Math.cos(t * 0.25 + p.ph) * (0.3 + liftEased * 0.6);
+
+        m.position.set(p.base[0] + swayX, curY, p.base[2] + swayZ);
+        m.rotation.set(
+          Math.sin(t * 0.5 + p.ph) * (0.03 + liftEased * 0.03),
+          t * 0.08 + p.ph,
+          Math.cos(t * 0.4 + p.ph) * (0.03 + liftEased * 0.03)
+        );
       }
       const n = notes.current[i];
       if (n && m) {
@@ -463,7 +484,7 @@ function MessageLanterns() {
           n.style.visibility = 'visible';
         } else {
           const ahead = camera.position.z - m.position.z;
-          const o = (1 - THREE.MathUtils.smoothstep(ahead, 40, 68)) * THREE.MathUtils.smoothstep(ahead, 0.8, 6.0) * show;
+          const o = (1 - THREE.MathUtils.smoothstep(ahead, 45, 75)) * THREE.MathUtils.smoothstep(ahead, 0.5, 5.0) * show;
           n.style.opacity = o.toFixed(3);
           n.style.visibility = o > 0.01 ? 'visible' : 'hidden';
         }

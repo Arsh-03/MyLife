@@ -26,7 +26,6 @@ import { StableLight } from './StableLight';
 import {
   PokemonEncounter,
   SchoolFootball,
-  SpeedCubeDesk,
   NightRoomGaming,
   TributeLanterns,
   FarewellEaselAndShirt,
@@ -1404,13 +1403,6 @@ function SpiderWebDecal({ web }) {
         <cylinderGeometry args={[0.035, 0.02, strand.len, 6]} />
         <meshBasicMaterial color="#ffffff" transparent opacity={0.88} />
       </mesh>
-
-      {/* Comic Book SFX Floating Badge */}
-      <Html center position={[pos.x, pos.y + 2.5, pos.z]} zIndexRange={[20, 0]}>
-        <div className="interact-badge" style={{ borderColor: 'rgba(255, 77, 109, 0.65)', color: '#fff' }}>
-          THWIP! 🕸️
-        </div>
-      </Html>
     </group>
   );
 }
@@ -2663,7 +2655,6 @@ const MOMENTS = {
   2012: (s) => <SwingingHero s={s} />,
   2017: (s) => <PokemonEncounter s={s} />,
   2018: (s) => <SchoolFootball s={s} />,
-  2019: (s) => <SpeedCubeDesk s={s} />,
   2020: (s) => <NightRoomGaming s={s} />,
   2021: (s) => <TributeLanterns s={s} />,
   2022: (s) => <FarewellEaselAndShirt s={s} />,
