@@ -1,43 +1,26 @@
-// Free online song search & preview streaming using the public iTunes Search API
-// No API key required; returns direct CORS-enabled .m4a audio preview URLs.
+// Full-length online song search via Admin server (/__admin/search-music)
+// Returns full-length YouTube tracks (src: "yt:<videoId>") playable via YouTube IFrame API.
 
-export async function searchSongs(query, { country = 'IN', limit = 15 } = {}) {
+export async function searchSongs(query, { token = '' } = {}) {
   const q = String(query || '').trim();
   if (!q) return [];
 
-  const params = new URLSearchParams({
-    term: q,
-    media: 'music',
-    entity: 'song',
-    country,
-    limit: String(limit),
+  const res = await fetch('/__admin/search-music', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { 'x-admin-token': token } : {}),
+    },
+    body: JSON.stringify({ query: q }),
   });
 
-  const res = await fetch(`https://itunes.apple.com/search?${params.toString()}`);
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && token) {
+    window.dispatchEvent(new Event('sb-admin-expired'));
+  }
   if (!res.ok) {
-    throw new Error(`Song search failed (${res.status})`);
+    throw new Error(data.error || `Song search failed (${res.status})`);
   }
 
-  const data = await res.json();
-  const list = Array.isArray(data.results) ? data.results : [];
-
-  return list
-    .filter((item) => item && item.previewUrl)
-    .map((item) => ({
-      id: String(item.trackId || item.previewUrl),
-      title: item.trackName || 'Untitled',
-      artist: item.artistName || 'Unknown artist',
-      album: item.collectionName || '',
-      artwork: item.artworkUrl100 || item.artworkUrl60 || '',
-      previewUrl: item.previewUrl,
-      durationMs: item.trackTimeMillis || 0,
-    }));
-}
-
-export function formatTrackDuration(ms) {
-  if (!ms || ms <= 0) return '';
-  const totalSec = Math.floor(ms / 1000);
-  const m = Math.floor(totalSec / 60);
-  const s = totalSec % 60;
-  return `${m}:${String(s).padStart(2, '0')}`;
+  return Array.isArray(data.results) ? data.results : [];
 }

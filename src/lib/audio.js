@@ -5,6 +5,7 @@ import { currentEnv } from '../world/Atmosphere';
 import { scroll } from '../store';
 import { CHORDS } from '../world/biomes';
 import { content } from '../content';
+import { isYouTubeSrc, playYt, setYtVolume, pauseYt, resumeYt, stopYt } from './youtube';
 
 /*
   SOUND
@@ -69,6 +70,8 @@ let trackGain;
 let fadingOut = false;
 let failures = 0;
 let musicReady = false;
+let bgIsYt = false;
+let letterIsYt = false;
 const voices = [];
 let section = -1;
 let nextBeat = 0;
@@ -76,7 +79,13 @@ let lastUpdate = 0;
 let muted = true;
 const musicListeners = new Set();
 
+const ytBgTargetVol = () => (muted ? 0 : MUSIC.volume * (1 - 0.92 * duck) * 0.85);
+
 function fadeTrack(to, seconds) {
+  if (bgIsYt) {
+    setYtVolume('bg', to * ytBgTargetVol());
+    return;
+  }
   if (!trackGain || !ctx) return;
   const t = ctx.currentTime;
   trackGain.gain.cancelScheduledValues(t);
@@ -85,21 +94,44 @@ function fadeTrack(to, seconds) {
 }
 
 function playTrack(i) {
-  if (!music || !TRACKS.length) return;
+  if (!TRACKS.length) return;
   track = ((i % TRACKS.length) + TRACKS.length) % TRACKS.length;
   fadingOut = false;
+  const src = TRACKS[track].src;
+  if (isYouTubeSrc(src)) {
+    bgIsYt = true;
+    if (music) music.pause();
+    playYt('bg', src, {
+      volume: ytBgTargetVol(),
+      loop: TRACKS.length === 1,
+      onReadyPlay: () => {
+        musicListeners.forEach((fn) => fn(currentTitle()));
+        if (muted) pauseYt('bg');
+      },
+      onEnded: () => playTrack(track + 1),
+      onError: () => {
+        failures++;
+        if (failures < TRACKS.length) playTrack(track + 1);
+        else musicListeners.forEach((fn) => fn(''));
+      },
+    });
+    return;
+  }
+  bgIsYt = false;
+  stopYt('bg');
+  if (!music) return;
   music.loop = TRACKS.length === 1;
-  music.src = TRACKS[track].src; // 'canplay' fades it in and tells the corner its name
+  music.src = src; // 'canplay' fades it in and tells the corner its name
   music.load();
 }
 
 /** Skip to the next song in the playlist (a quick fade, then the next one). */
 export function nextTrack() {
-  if (!music || TRACKS.length < 2) return;
+  if (TRACKS.length < 2) return;
   failures = 0;
   fadingOut = true;
   fadeTrack(0, 0.5);
-  setTimeout(() => playTrack(track + 1), 520);
+  setTimeout(() => playTrack(track + 1), bgIsYt ? 150 : 520);
 }
 
 export const isAudioStarted = () => !!ctx;
@@ -222,7 +254,7 @@ export function startAudio() {
     else musicListeners.forEach((fn) => fn(''));
   });
   if (TRACKS.length) {
-    music.src = TRACKS[0].src;
+    playTrack(0);
   }
 
   buildAmbience();
@@ -483,6 +515,7 @@ let letterFade = null;
 const masterLevel = () => (muted ? 0 : 0.9 * (1 - 0.92 * duck));
 function applyMaster(tc = 0.35) {
   if (ctx) master.gain.setTargetAtTime(masterLevel(), ctx.currentTime, tc);
+  if (bgIsYt) setYtVolume('bg', ytBgTargetVol());
 }
 
 function fadeTo(el, target, ms, done) {
@@ -558,8 +591,22 @@ export function primeLetterAudio() {
 
 /** Play a letter's song (resolves false if the browser still blocked playback). */
 export async function playLetterSong(src) {
-  const el = getPlayer();
   clearInterval(letterFade);
+  if (isYouTubeSrc(src)) {
+    if (letterSong) {
+      letterSong.pause();
+      letterSong = null;
+    }
+    letterIsYt = true;
+    duck = 1;
+    applyMaster(0.5);
+    playYt('letter', src, { volume: 0.9, loop: true });
+    return true;
+  }
+
+  letterIsYt = false;
+  stopYt('letter');
+  const el = getPlayer();
   el.src = src;
   el.loop = true;
   el.volume = 0;
@@ -577,6 +624,10 @@ export async function playLetterSong(src) {
 }
 
 export function stopLetterSong(immediate = false) {
+  const wasYt = letterIsYt;
+  letterIsYt = false;
+  if (wasYt) stopYt('letter');
+
   const el = letterSong;
   letterSong = null;
   duck = 0;
@@ -591,7 +642,7 @@ export function stopLetterSong(immediate = false) {
   });
 }
 
-export const isLetterSongPlaying = () => !!letterSong && !letterSong.paused;
+export const isLetterSongPlaying = () => letterIsYt || (!!letterSong && !letterSong.paused);
 
 /* ------------------------------------------------------------ voice notes
    A voice deserves quiet: while one plays, the music, the drone and any
@@ -620,6 +671,7 @@ export async function playVoice(src) {
   duck = 1;
   applyMaster(0.4);
   if (letterSong) fadeTo(letterSong, 0.12, 600);
+  if (letterIsYt) setYtVolume('letter', 0.12);
   try {
     await voiceEl.play();
     voiceState.playing = true;
@@ -634,9 +686,10 @@ export function stopVoice() {
   if (voiceEl) voiceEl.pause();
   voiceState.playing = false;
   // back to how it was: a letter song if one is open, otherwise the music
-  duck = letterSong ? 1 : 0;
+  duck = letterSong || letterIsYt ? 1 : 0;
   applyMaster(0.8);
   if (letterSong) fadeTo(letterSong, 0.9, 900);
+  if (letterIsYt) setYtVolume('letter', 0.9);
   emitVoice();
 }
 
@@ -645,7 +698,10 @@ export function setMuted(m) {
   if (!ctx) return;
   if (!m) ctx.resume();
   applyMaster();
-  if (musicReady) {
+  if (bgIsYt) {
+    if (m) pauseYt('bg');
+    else resumeYt('bg');
+  } else if (musicReady) {
     if (m) music.pause();
     else music.play().catch(() => {});
   }

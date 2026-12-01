@@ -10,6 +10,7 @@ import { jumpTo } from '../store';
 import { uploadSupabaseMemory } from '../lib/supabase';
 import { VoiceLetterModal } from './VoiceLetterModal';
 import { SongSearchModal } from './SongSearchModal';
+import { isYouTubeSrc, extractYouTubeId } from '../lib/youtube';
 
 /*
   DEVELOPER MODE
@@ -93,6 +94,14 @@ function PrivatePreview({ item, kind = 'image' }) {
   }, [item]);
   if (url === null) return <span className="ad-muted">…</span>;
   if (!url) return <span className="ad-muted">missing</span>;
+  if (kind === 'audio' && isYouTubeSrc(url)) {
+    const vid = extractYouTubeId(url);
+    return (
+      <span className="ad-muted" style={{ fontSize: 12 }}>
+        🎵 Full stream ({vid})
+      </span>
+    );
+  }
   return kind === 'audio' ? <audio controls src={url} /> : <img src={url} alt="" />;
 }
 
@@ -634,6 +643,7 @@ function LetterEditor({ d, setD, token, onDelete }) {
       <SongSearchModal
         isOpen={showSongSearch}
         onClose={() => setShowSongSearch(false)}
+        token={token}
         mode="letter"
         title={`Song for ${d.to || 'this letter'}`}
         onSelect={(song) => setP({ song })}
@@ -815,7 +825,13 @@ function Music({ story, setStory, token }) {
               <span className="ad-track-n">{k + 1}</span>
               <div className="ad-track-main">
                 <input value={t.title || ''} onChange={(e) => save(tracks.map((o, j) => (j === k ? { ...o, title: e.target.value } : o)))} placeholder="Song name (shown in the top corner)" />
-                <audio controls preload="none" src={t.src} />
+                {isYouTubeSrc(t.src) ? (
+                  <span className="ad-muted" style={{ fontSize: 12 }}>
+                    🎵 Full-length online stream ({extractYouTubeId(t.src)})
+                  </span>
+                ) : (
+                  <audio controls preload="none" src={t.src} />
+                )}
               </div>
               <div className="ad-track-tools">
                 <button className="ad-icon" title="Play earlier" onClick={() => move(k, -1)}>
@@ -865,8 +881,9 @@ function Music({ story, setStory, token }) {
       <SongSearchModal
         isOpen={showSongSearch}
         onClose={() => setShowSongSearch(false)}
+        token={token}
         mode="playlist"
-        title="Add Online Track to Background Playlist"
+        title="Add Full-Length Song to Background Playlist"
         onSelect={(song) => save([...tracks, song])}
       />
     </div>
