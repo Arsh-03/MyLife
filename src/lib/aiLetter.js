@@ -206,14 +206,15 @@ export function createSpeechRecognizer({ lang = 'en-IN', onInterim, onFinal, onE
     for (let i = event.resultIndex; i < event.results.length; i++) {
       const transcript = event.results[i][0].transcript;
       if (event.results[i].isFinal) {
-        finalAccumulated += (finalAccumulated ? ' ' : '') + transcript.trim();
-        onFinal?.(finalAccumulated);
+        const cleanedChunk = cleanHinglishTranscript(transcript.trim());
+        finalAccumulated += (finalAccumulated ? ' ' : '') + cleanedChunk;
+        onFinal?.(finalAccumulated, cleanedChunk);
       } else {
         interim += transcript;
       }
     }
     if (interim) {
-      onInterim?.(interim);
+      onInterim?.(cleanHinglishTranscript(interim));
     }
   };
 
@@ -284,11 +285,37 @@ async function blobToBase64(blob) {
 }
 
 /**
+ * Fixes common Indian-English Web Speech API phonetic misrecognitions for
+ * Hinglish / Urdu / Hindi greetings and familial words.
+ */
+export function cleanHinglishTranscript(text) {
+  if (!text) return '';
+  let out = String(text);
+  const replacements = [
+    [/\b(?:is\s+malam\s+ko|is\s+salam\s+ko|aslam\s+o?\s*alaikum|asalam\s+o?\s*alaikum|assalam\s+o?\s*alaikum|assalam\s+walekum|asalam\s+walekum|salam\s+walekum|salam\s+alaikum|assalamualaikum|asalaam\s+alaikum|a\s+salam\s+walekum|islam\s+alekum|islam\s+walekum)\b/gi, 'Assalamu Alaikum'],
+    [/\b(?:walekum\s+assalam|walaikum\s+assalam|valekum\s+assalam|walekum\s+salam|walaikum\s+salam|wa\s+alaikum\s+assalam)\b/gi, 'Wa Alaikum Assalam'],
+    [/\b(?:in\s+sha\s+allah|inshallah|insha\s+allah)\b/gi, 'Inshallah'],
+    [/\b(?:ma\s+sha\s+allah|mashallah|masha\s+allah)\b/gi, 'Mashallah'],
+    [/\b(?:al\s*hamdulillah|alhumdulillah|alhamdu\s*lillah)\b/gi, 'Alhamdulillah'],
+    [/\b(?:jazak\s*allah|jazakallah)\b/gi, 'JazakAllah'],
+    [/\b(?:khuda\s+hafiz|khudahafiz)\b/gi, 'Khuda Hafiz'],
+    [/\b(?:allah\s+hafiz|allahhafiz)\b/gi, 'Allah Hafiz'],
+    [/\b(?:ammy|ammi\s+jaan|ami\s+jaan)\b/gi, (m) => (m.toLowerCase().includes('jaan') ? 'Ammi Jaan' : 'Ammi')],
+    [/\b(?:abbu\s+jaan|abu\s+jaan)\b/gi, 'Abbu Jaan'],
+    [/\b(?:shukria|shukriya)\b/gi, 'Shukriya'],
+  ];
+  for (const [pattern, rep] of replacements) {
+    out = out.replace(pattern, rep);
+  }
+  return out;
+}
+
+/**
  * Intelligent local formatter fallback when no Gemini API key is configured.
- * Cleans speech fillers, detects sentences, groups into paragraphs, and adds greeting/signoff.
+ * Cleans speech fillers, fixes phonetic Hinglish greetings, groups into paragraphs, and adds greeting/signoff.
  */
 export function formatLetterLocally(rawText, { recipient = '', tone = 'heartfelt', languageStyle = 'hinglish' } = {}) {
-  let cleaned = rawText
+  let cleaned = cleanHinglishTranscript(rawText)
     .replace(/\b(um+|uh+|umm+|err+|you know|like honestly|basically|matlab ki|matlab|so yeah)\b/gi, '')
     .replace(/\s{2,}/g, ' ')
     .trim();
@@ -354,10 +381,14 @@ export async function rewriteLetterWithAI({
   // If forceLocal or no Gemini API key provided, fall back to smart local formatter
   if (forceLocal || !key) {
     if (audioBlob && !rawText) {
-      throw new Error('An API key is required to transcribe raw audio recordings. Please enter a Gemini API key or use browser voice dictation.');
+      throw new Error('A Gemini API key is required to transcribe raw audio recordings. Please connect your free Gemini API key.');
     }
     const local = formatLetterLocally(rawText, { recipient, tone, languageStyle });
     if (!local) throw new Error('No spoken content detected to format.');
+    if (!key) {
+      local.needsApiKey = true;
+      local.errorNotice = 'No Gemini API key connected yet — formatted paragraphs locally. Connect a free Gemini key to rewrite & elevate the prose with AI.';
+    }
     return local;
   }
 
@@ -380,30 +411,29 @@ export async function rewriteLetterWithAI({
 
   const systemInstructions = `
 You are a deeply empathetic, poetically eloquent author and memoir ghostwriter.
-The user is speaking an unstructured voice note into a microphone, often in a mix of Hindi and English (**Hinglish**) or conversational stream-of-consciousness (e.g. "bhai tu bohot yaad aata hai yaar... remember college tapri chai... thank you so much for being with me in tough times").
+The user is speaking an unstructured voice note into a microphone, often in a mix of Hindi, Urdu, and English (**Hinglish**) or conversational stream-of-consciousness (e.g. "bhai tu bohot yaad aata hai yaar... remember college tapri chai...", or a letter to their mother starting with "Assalamu Alaikum Ammi...").
 
-YOUR GOAL:
-Transform their spoken thoughts into an authentic, deeply moving, beautifully written letter that preserves their true sentiment, inside jokes, memories, and voice.
+CRITICAL REWRITING RULE:
+- NEVER just copy-paste, split, or lightly punctuate the user's raw transcript! You MUST genuinely rewrite, rephrase, and elevate their rough spoken thoughts into cohesive, deeply moving, literary-quality prose that matches the requested Tone (${tone}).
+- Fix any Speech-to-Text phonetic mishearings using context and the attached audio (if provided). For example, if STT wrote "Is Malam Ko" or "Aslam Walekum", recognize it as "Assalamu Alaikum"; fix "ami" -> "Ammi", "abbu" -> "Abbu", etc.
+- Preserve their genuine personal memories, specific details, and emotional intent, while transforming the phrasing so it reads like a heartfelt, beautifully crafted letter.
 
-KEY INSTRUCTIONS:
-1. Emotion & Intimacy: Elevate fragmented thoughts into coherent, touching prose. Never make it sound like a generic corporate AI letter; it must sound human, vulnerable, and personal.
-2. Hinglish Tone:
-   - When languageStyle is 'hinglish': Preserve the warmth and emotional cadence of Hinglish! Keep heartfelt Hindi words (such as 'bhai', 'yaar', 'yaadein', 'dost', 'hamesha', 'dil se', 'shukriya', 'masti', 'apna khayal rakhna') in natural Latin/English script, gracefully woven into evocative English prose. Do not sanitize or stiffen the colloquial warmth.
-   - When languageStyle is 'english': Translate all Hindi sentiments into evocative, warm English while preserving the exact emotional weight.
-   - When languageStyle is 'hindi': Write in emotional Hindi (using conversational Roman Hinglish or Devanagari based on the tone).
-3. Structure:
-   - greeting: A warm opening addressed to "${recipient || 'them'}" (e.g. "Dearest ${recipient || 'friend'},", "To my dearest ${recipient || 'bhai'},").
-   - body: An array of 2 to 4 well-developed paragraphs. Leave a blank line feel between thoughts. Ensure smooth narrative progression:
-     * Paragraph 1: Nostalgic opening / emotional acknowledgment.
-     * Paragraph 2: Shared memories, gratitude, or specific moments mentioned.
-     * Paragraph 3: Looking forward, blessings, reassurance of love/friendship.
-   - signoff: A poignant closing line (e.g. "With all my love,", "Always in your corner,", "Tere sath hamesha,").
-4. Tone Guidance:
-   - 'heartfelt': Warm, authentic, deeply sincere.
-   - 'poetic': Lyrical, evocative, atmospheric, gentle.
-   - 'nostalgic': Reminiscent of the past, bittersweet, fond.
-   - 'casual': Relaxed, affectionate, like a late-night letter between best friends.
-   - 'short': Concise (1-2 tight, impactful paragraphs), great for concise notes.
+LANGUAGE & HINGLISH GUIDANCE:
+- When languageStyle is 'hinglish': Preserve the warmth and cultural soul of Hinglish/Urdu! Keep heartfelt words (such as 'Assalamu Alaikum', 'Ammi', 'Abbu', 'bhai', 'yaar', 'yaadein', 'dost', 'hamesha', 'dil se', 'shukriya', 'dua', 'apna khayal rakhna') in natural Roman script, gracefully woven into eloquent English prose.
+- When languageStyle is 'english': Translate all Hindi/Urdu sentiments into evocative, warm English while keeping cultural greetings (like 'Assalamu Alaikum' or 'Ammi') intact if spoken.
+- When languageStyle is 'hindi': Write in emotional conversational Hinglish/Hindi.
+
+STRUCTURE:
+- greeting: A warm opening addressed to "${recipient || 'them'}" (if the speaker started with a greeting like "Assalamu Alaikum" or "Assalamu Alaikum Ammi", weave it naturally into the greeting, e.g. "Assalamu Alaikum Ammi," or "Dearest ${recipient || 'Ammi'},").
+- body: An array of 2 to 4 well-developed, flowing paragraphs (each paragraph 2–4 rich sentences, NOT one-sentence fragments).
+- signoff: A poignant closing line (e.g. "With all my love and duas,", "Always yours,", "Hamesha aapka,").
+
+TONE GUIDANCE:
+- 'heartfelt': Warm, deeply sincere, emotional, and tender.
+- 'poetic': Lyrical, evocative, atmospheric, gentle.
+- 'nostalgic': Reminiscent of cherished memories, bittersweet, fond.
+- 'casual': Relaxed, affectionate, intimate, conversational.
+- 'short': Concise (1–2 tight, impactful paragraphs).
 
 OUTPUT FORMAT:
 Respond with ONLY a raw JSON object (no markdown code blocks, no backticks, no extra text) with these exact keys:
@@ -442,7 +472,7 @@ Please rewrite and structure this into a beautiful letter in JSON format.
 
   parts.push({ text: promptText });
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${key}`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`;
 
   const response = await fetch(url, {
     method: 'POST',
