@@ -184,6 +184,8 @@ export function createSpeechRecognizer({ lang = 'en-IN', onInterim, onFinal, onE
   recognition.lang = lang;
 
   let isListening = false;
+  let shouldKeepListening = false;
+  let restartTimer = null;
   let finalAccumulated = '';
 
   recognition.onstart = () => {
@@ -193,12 +195,33 @@ export function createSpeechRecognizer({ lang = 'en-IN', onInterim, onFinal, onE
 
   recognition.onend = () => {
     isListening = false;
+    if (shouldKeepListening) {
+      clearTimeout(restartTimer);
+      restartTimer = setTimeout(() => {
+        if (!shouldKeepListening) return;
+        try {
+          recognition.start();
+        } catch (err) {
+          console.warn('Auto-restart recognition failed:', err);
+          shouldKeepListening = false;
+          onStateChange?.(false);
+        }
+      }, 180);
+      return;
+    }
     onStateChange?.(false);
   };
 
   recognition.onerror = (event) => {
     console.warn('Speech recognition error:', event.error);
-    onError?.(event.error);
+    if (event.error === 'not-allowed' || event.error === 'service-not-allowed' || event.error === 'audio-capture') {
+      shouldKeepListening = false;
+      onError?.(event.error);
+      onStateChange?.(false);
+    } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
+      // Non-fatal error: notify gently but allow onend auto-restart if still active
+      onError?.(event.error);
+    }
   };
 
   recognition.onresult = (event) => {
@@ -213,14 +236,14 @@ export function createSpeechRecognizer({ lang = 'en-IN', onInterim, onFinal, onE
         interim += transcript;
       }
     }
-    if (interim) {
-      onInterim?.(cleanHinglishTranscript(interim));
-    }
+    onInterim?.(interim ? cleanHinglishTranscript(interim) : '');
   };
 
   return {
     start: () => {
       try {
+        clearTimeout(restartTimer);
+        shouldKeepListening = true;
         finalAccumulated = '';
         recognition.start();
       } catch (err) {
@@ -228,11 +251,14 @@ export function createSpeechRecognizer({ lang = 'en-IN', onInterim, onFinal, onE
       }
     },
     stop: () => {
+      shouldKeepListening = false;
+      clearTimeout(restartTimer);
       try {
         recognition.stop();
       } catch (err) {
         console.warn('Could not stop recognition:', err);
       }
+      onStateChange?.(false);
     },
     setLang: (newLang) => {
       recognition.lang = newLang;
@@ -317,6 +343,15 @@ export function cleanHinglishTranscript(text) {
 export function formatLetterLocally(rawText, { recipient = '', tone = 'heartfelt', languageStyle = 'hinglish' } = {}) {
   let cleaned = cleanHinglishTranscript(rawText)
     .replace(/\b(um+|uh+|umm+|err+|you know|like honestly|basically|matlab ki|matlab|so yeah)\b/gi, '')
+    .replace(/\bi\b/g, 'I')
+    .replace(/\bim\b/gi, "I'm")
+    .replace(/\bive\b/gi, "I've")
+    .replace(/\bid\b/gi, "I'd")
+    .replace(/\bdont\b/gi, "don't")
+    .replace(/\bcant\b/gi, "can't")
+    .replace(/\bwont\b/gi, "won't")
+    .replace(/\bu\b/gi, 'you')
+    .replace(/\bur\b/gi, 'your')
     .replace(/\s{2,}/g, ' ')
     .trim();
 
@@ -472,21 +507,26 @@ Please rewrite and structure this into a beautiful letter in JSON format.
 
   parts.push({ text: promptText });
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`;
+  const models = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-2.5-flash'];
+  let response = null;
 
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts }],
-      systemInstruction: { parts: [{ text: systemInstructions }] },
-      generationConfig: {
-        temperature: 0.7,
-        topP: 0.95,
-        responseMimeType: 'application/json',
-      },
-    }),
-  });
+  for (const model of models) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
+    response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts }],
+        systemInstruction: { parts: [{ text: systemInstructions }] },
+        generationConfig: {
+          temperature: 0.75,
+          topP: 0.95,
+          responseMimeType: 'application/json',
+        },
+      }),
+    });
+    if (response.ok || response.status !== 404) break;
+  }
 
   if (!response.ok) {
     const errText = await response.text();

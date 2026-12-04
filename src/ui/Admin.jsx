@@ -491,7 +491,14 @@ function LetterEditor({ d, setD, token, onDelete }) {
   const [busy, setBusy] = useState('');
   const [showSongSearch, setShowSongSearch] = useState(false);
   const P = d._plain;
-  const setP = (patch) => setD({ ...d, _plain: { ...P, ...patch } });
+  const setP = (patch) =>
+    setD((prev) => ({
+      ...prev,
+      _plain: {
+        ...prev._plain,
+        ...(typeof patch === 'function' ? patch(prev._plain) : patch),
+      },
+    }));
 
   if (d.locked && !P) {
     return (
@@ -523,21 +530,24 @@ function LetterEditor({ d, setD, token, onDelete }) {
     <div className="ad-letter">
       <LetterMeta d={d} setD={setD} onDelete={onDelete} />
       <InlineVoiceBar
+        letterId={d.id}
         recipient={d.to || ''}
         greeting={P.greeting || ''}
         letterBodyText={(P.body || []).join('\n\n')}
         signoff={P.signoff || ''}
         onAppendText={(chunk) => {
-          const cur = (P.body || []).join('\n\n');
-          const next = cur.trim() ? `${cur.trimEnd()} ${chunk}` : chunk;
-          setP({ body: next.split(/\n\s*\n/) });
+          setP((prevP) => {
+            const cur = (prevP?.body || []).join('\n\n');
+            const next = cur.trim() ? `${cur.trimEnd()} ${chunk}` : chunk;
+            return { body: next.split(/\n\s*\n/) };
+          });
         }}
         onApplyPolished={({ greeting, body, signoff }) => {
-          setP({
-            greeting: greeting || P.greeting,
-            body: body && body.length ? body : P.body,
-            signoff: signoff || P.signoff,
-          });
+          setP((prevP) => ({
+            greeting: greeting || prevP?.greeting || '',
+            body: body && body.length ? body : prevP?.body || [],
+            signoff: signoff || prevP?.signoff || '',
+          }));
         }}
         onUndoPolished={({ greeting, bodyText, signoff }) => {
           setP({
@@ -774,7 +784,14 @@ function Letters({ drafts, setDrafts, token }) {
             key={cur.id}
             d={cur}
             token={token}
-            setD={(v) => setDrafts(drafts.map((x) => (x.id === v.id ? v : x)))}
+            setD={(v) =>
+              setDrafts((prev) =>
+                prev.map((x) => {
+                  const next = typeof v === 'function' ? v(x) : v;
+                  return x.id === next.id ? next : x;
+                })
+              )
+            }
             onDelete={() => {
               if (!confirm(`Delete the letter to ${cur.to}?`)) return;
               const rest = drafts.filter((x) => x.id !== cur.id);

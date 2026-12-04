@@ -15,6 +15,7 @@ import {
  * Dictates straight into the Letter textarea and rewrites Greeting, Body, and Sign-off in place.
  */
 export function InlineVoiceBar({
+  letterId = 'default',
   recipient = '',
   letterBodyText = '',
   greeting = '',
@@ -40,6 +41,21 @@ export function InlineVoiceBar({
   const recognizerRef = useRef(null);
   const recorderRef = useRef(null);
   const audioBlobRef = useRef(null);
+  const onAppendTextRef = useRef(onAppendText);
+  onAppendTextRef.current = onAppendText;
+  const letterBodyRef = useRef(letterBodyText);
+  letterBodyRef.current = letterBodyText;
+
+  const backupKey = `sb_voice_backup_${letterId}`;
+  const [backupDraft, setBackupDraft] = useState(() => {
+    try {
+      const raw = localStorage.getItem(`sb_voice_backup_${letterId}`);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+
   const speechSupported = isSpeechRecognitionSupported();
 
   // Keep rate limiter status fresh
@@ -100,18 +116,30 @@ export function InlineVoiceBar({
         lang,
         onInterim: (text) => setInterim(text),
         onFinal: (_accumulated, chunk) => {
-          if (chunk) onAppendText?.(chunk);
+          if (chunk) {
+            onAppendTextRef.current?.(chunk);
+            try {
+              const cur = letterBodyRef.current || '';
+              const savedText = cur.trim() ? `${cur.trimEnd()} ${chunk}` : chunk;
+              localStorage.setItem(backupKey, JSON.stringify({ text: savedText, at: Date.now() }));
+              setBackupDraft(null);
+            } catch {
+              /* ignore */
+            }
+          }
           setInterim('');
         },
         onError: (err) => {
-          if (err === 'not-allowed') {
+          if (err === 'not-allowed' || err === 'service-not-allowed') {
             setStatusKind('error');
             setStatusMsg('Microphone permission denied. Allow mic access in your browser.');
-          } else if (err !== 'no-speech') {
-            setStatusKind('warn');
-            setStatusMsg(`Speech status: ${err}`);
+            setIsListening(false);
+          } else if (err === 'audio-capture') {
+            setStatusKind('error');
+            setStatusMsg('No microphone detected. Check your mic connection.');
+            setIsListening(false);
           }
-          setIsListening(false);
+          // Transient errors (no-speech, network, aborted) auto-recover via onend
         },
         onStateChange: (active) => setIsListening(active),
       });
@@ -275,6 +303,22 @@ export function InlineVoiceBar({
         {undoSnapshot && (
           <button type="button" className="inline-undo-btn" onClick={handleUndo} title="Revert to draft before AI polish">
             ↩ Undo
+          </button>
+        )}
+
+        {backupDraft?.text && backupDraft.text.trim() !== letterBodyText.trim() && (
+          <button
+            type="button"
+            className="inline-undo-btn"
+            onClick={() => {
+              onApplyPolished?.({ greeting, body: backupDraft.text.split(/\n\s*\n/), signoff });
+              setBackupDraft(null);
+              setStatusKind('ok');
+              setStatusMsg('Recovered your previous unsaved voice draft!');
+            }}
+            title="Restore your last spoken draft from before a refresh/crash"
+          >
+            🛟 Recover Draft
           </button>
         )}
 
