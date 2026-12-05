@@ -950,6 +950,9 @@ function Words({ story, setStory }) {
 }
 
 // ------------------------------------------------------------------ the panel
+const ADMIN_BACKUP_KEY = 'sb_admin_unsaved_backup';
+const AUTOSAVE_PREF_KEY = 'sb_admin_autosave';
+
 export function Admin({ open, onClose }) {
   const { cropFiles, CropperElement } = useImageCropper();
   const [token, setTok] = useState(getToken);
@@ -957,8 +960,27 @@ export function Admin({ open, onClose }) {
   const [story, setStory] = useState(() => clone(content.story));
   const [drafts, setDrafts] = useState(() => content.letters.map(toDraft));
   const [saving, setSaving] = useState('');
-  const original = useMemo(() => JSON.stringify([content.story, content.letters.map(toDraft)]), []);
-  const dirty = JSON.stringify([story, drafts]) !== original;
+  const [autoSave, setAutoSave] = useState(() => {
+    try {
+      return localStorage.getItem(AUTOSAVE_PREF_KEY) !== 'false';
+    } catch {
+      return true;
+    }
+  });
+  const [autoStatus, setAutoStatus] = useState('');
+  const [needsReload, setNeedsReload] = useState(false);
+  const [pendingBackup, setPendingBackup] = useState(() => {
+    try {
+      const raw = localStorage.getItem(ADMIN_BACKUP_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  const [savedSnapshot, setSavedSnapshot] = useState(() => JSON.stringify([content.story, content.letters.map(toDraft)]));
+  const currentSnapshot = JSON.stringify([story, drafts]);
+  const dirty = currentSnapshot !== savedSnapshot;
 
   // a sign-in that has expired: back to the password screen; edits in progress are kept
   useEffect(() => {
@@ -969,6 +991,71 @@ export function Admin({ open, onClose }) {
     window.addEventListener('sb-admin-expired', expired);
     return () => window.removeEventListener('sb-admin-expired', expired);
   }, []);
+
+  // Instant localStorage backup whenever dirty edits occur
+  useEffect(() => {
+    if (!open || !dirty) return;
+    try {
+      localStorage.setItem(ADMIN_BACKUP_KEY, JSON.stringify({ story, drafts, at: Date.now() }));
+    } catch {
+      /* storage quota full */
+    }
+  }, [open, dirty, story, drafts]);
+
+  const buildPayload = async (curStory, curDrafts) => {
+    const letters = [];
+    for (const d of curDrafts) {
+      const meta = { id: d.id, to: d.to, relation: d.relation, color: d.color };
+      if (d.locked) {
+        if (!d.question) throw new Error(`The letter to ${d.to || 'someone'} needs a question to be locked.`);
+        let cipher = d.cipher;
+        if (d._plain) {
+          if (!d._answer) throw new Error(`Give the letter to ${d.to || 'someone'} an answer for its lock.`);
+          cipher = await seal(d._plain, d._answer);
+        }
+        if (!cipher) throw new Error(`The letter to ${d.to || 'someone'} has no content to lock.`);
+        letters.push({ ...meta, locked: true, question: d.question, hint: d.hint || '', cipher });
+      } else {
+        if (!d._plain) throw new Error(`Unlock the letter to ${d.to || 'someone'} first (enter its answer) to make it public.`);
+        letters.push({ ...meta, locked: false, ...d._plain });
+      }
+    }
+    return { story: curStory, letters };
+  };
+
+  // Debounced silent auto-save (2.5s after last edit/upload)
+  useEffect(() => {
+    if (!open || !token || !autoSave || !dirty || saving) return;
+    setAutoStatus('Waiting to auto-save…');
+    const timer = setTimeout(async () => {
+      setSaving('Auto-saving…');
+      try {
+        const payload = await buildPayload(story, drafts);
+        await api('save', payload, token);
+        setSavedSnapshot(JSON.stringify([story, drafts]));
+        setNeedsReload(true);
+        setPendingBackup(null);
+        try {
+          localStorage.removeItem(ADMIN_BACKUP_KEY);
+        } catch {
+          /* ignore */
+        }
+        const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        setAutoStatus(`Auto-saved at ${timeStr}`);
+      } catch (e) {
+        if (/sign in/i.test(e.message)) {
+          setToken('');
+          setTok('');
+        } else {
+          // Don't interrupt user with alert during auto-save (e.g. mid-typing a locked letter)
+          setAutoStatus(`Auto-save paused: ${e.message}`);
+        }
+      } finally {
+        setSaving('');
+      }
+    }, 2500);
+    return () => clearTimeout(timer);
+  }, [open, token, autoSave, dirty, story, drafts]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const leaving = React.useRef(false);
   useEffect(() => {
@@ -999,24 +1086,15 @@ export function Admin({ open, onClose }) {
   const save = async () => {
     setSaving('Saving…');
     try {
-      const letters = [];
-      for (const d of drafts) {
-        const meta = { id: d.id, to: d.to, relation: d.relation, color: d.color };
-        if (d.locked) {
-          if (!d.question) throw new Error(`The letter to ${d.to} needs a question to be locked.`);
-          let cipher = d.cipher;
-          if (d._plain) {
-            if (!d._answer) throw new Error(`Give the letter to ${d.to} an answer for its lock.`);
-            cipher = await seal(d._plain, d._answer);
-          }
-          if (!cipher) throw new Error(`The letter to ${d.to} has no content to lock.`);
-          letters.push({ ...meta, locked: true, question: d.question, hint: d.hint || '', cipher });
-        } else {
-          if (!d._plain) throw new Error(`Unlock the letter to ${d.to} first (enter its answer) to make it public.`);
-          letters.push({ ...meta, locked: false, ...d._plain });
-        }
+      const payload = await buildPayload(story, drafts);
+      await api('save', payload, token);
+      setSavedSnapshot(JSON.stringify([story, drafts]));
+      setPendingBackup(null);
+      try {
+        localStorage.removeItem(ADMIN_BACKUP_KEY);
+      } catch {
+        /* ignore */
       }
-      await api('save', { story, letters }, token);
       setSaving('Saved ✓ Reloading…');
       leaving.current = true; // saved, so no "unsaved changes" warning
       setTimeout(() => location.reload(), 700);
@@ -1027,6 +1105,16 @@ export function Admin({ open, onClose }) {
       }
       setSaving('');
       alert(e.message);
+    }
+  };
+
+  const toggleAutoSave = () => {
+    const next = !autoSave;
+    setAutoSave(next);
+    try {
+      localStorage.setItem(AUTOSAVE_PREF_KEY, String(next));
+    } catch {
+      /* ignore */
     }
   };
 
@@ -1054,20 +1142,70 @@ export function Admin({ open, onClose }) {
             ))}
           </nav>
           <div className="ad-actions">
+            <button
+              type="button"
+              className={`ad-autosave-pill ${autoSave ? 'on' : ''}`}
+              onClick={toggleAutoSave}
+              title="Automatically save changes 2.5s after you upload or edit"
+            >
+              <span className="dot" />
+              Auto-save: {autoSave ? 'ON' : 'OFF'}
+            </button>
+            {autoStatus && !dirty && <span className="ad-muted" style={{ fontSize: 12 }}>{autoStatus}</span>}
+            {dirty && autoStatus && <span className="ad-muted" style={{ fontSize: 12, color: '#ffc048' }}>{autoStatus}</span>}
             <button className="btn primary" onClick={save} disabled={!dirty || !!saving}>
-              {saving || (dirty ? 'Save changes' : 'All saved')}
+              {saving || (dirty ? 'Save changes' : 'All saved ✓')}
             </button>
             <button
               className="ad-btn"
               onClick={() => {
                 if (dirty && !confirm('Close without saving your changes?')) return;
+                if (needsReload && !dirty) {
+                  leaving.current = true;
+                  location.reload();
+                  return;
+                }
                 onClose();
               }}
             >
-              Close
+              {needsReload && !dirty ? 'Done & Apply' : 'Close'}
             </button>
           </div>
         </header>
+        {pendingBackup && (
+          <div className="ad-backup-banner">
+            <span>
+              🛟 Unsaved edits from a previous session ({new Date(pendingBackup.at).toLocaleString()}) were recovered.
+            </span>
+            <div className="ad-row">
+              <button
+                type="button"
+                className="btn primary small"
+                onClick={() => {
+                  if (pendingBackup.story) setStory(pendingBackup.story);
+                  if (pendingBackup.drafts) setDrafts(pendingBackup.drafts);
+                  setPendingBackup(null);
+                }}
+              >
+                Restore edits
+              </button>
+              <button
+                type="button"
+                className="ad-btn"
+                onClick={() => {
+                  setPendingBackup(null);
+                  try {
+                    localStorage.removeItem(ADMIN_BACKUP_KEY);
+                  } catch {
+                    /* ignore */
+                  }
+                }}
+              >
+                Discard
+              </button>
+            </div>
+          </div>
+        )}
         <main className="ad-body">
           {tab === 'chapters' && (
             <Chapters

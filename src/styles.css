@@ -2278,5 +2278,53 @@ body {
   color: #ffc048;
 }
 
+/* Admin Auto-Save & Recovery */
+.ad-autosave-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 230, 210, 0.75);
+  transition: all 0.2s;
+}
+
+.ad-autosave-pill .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.4);
+}
+
+.ad-autosave-pill.on {
+  border-color: rgba(46, 204, 113, 0.4);
+  background: rgba(46, 204, 113, 0.12);
+  color: #7bed9f;
+}
+
+.ad-autosave-pill.on .dot {
+  background: #2ed573;
+  box-shadow: 0 0 6px #2ed573;
+}
+
+.ad-backup-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 20px;
+  background: rgba(255, 165, 2, 0.14);
+  border-bottom: 1px solid rgba(255, 165, 2, 0.35);
+  color: #ffd89b;
+  font-size: 13px;
+}
+
+
 
 
