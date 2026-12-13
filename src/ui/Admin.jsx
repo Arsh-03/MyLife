@@ -479,6 +479,94 @@ const blankLetter = () => ({
   song: null,
 });
 
+function RecordVoiceButton({ onRecorded, busy }) {
+  const [recording, setRecording] = useState(false);
+  const [secs, setSecs] = useState(0);
+  const recRef = React.useRef(null);
+  const streamRef = React.useRef(null);
+  const timerRef = React.useRef(null);
+  const cancelRef = React.useRef(false);
+
+  useEffect(() => {
+    return () => {
+      clearInterval(timerRef.current);
+      if (recRef.current && recRef.current.state !== 'inactive') {
+        cancelRef.current = true;
+        recRef.current.stop();
+      }
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+    };
+  }, []);
+
+  const start = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+        ? 'audio/webm;codecs=opus'
+        : MediaRecorder.isTypeSupported('audio/mp4')
+        ? 'audio/mp4'
+        : '';
+      const rec = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+      const chunks = [];
+      cancelRef.current = false;
+
+      rec.ondataavailable = (e) => {
+        if (e.data.size > 0) chunks.push(e.data);
+      };
+
+      rec.onstop = () => {
+        clearInterval(timerRef.current);
+        stream.getTracks().forEach((t) => t.stop());
+        setRecording(false);
+        setSecs(0);
+        if (cancelRef.current) return;
+        const type = rec.mimeType || mimeType || 'audio/webm';
+        const blob = new Blob(chunks, { type });
+        const ext = type.includes('mp4') ? 'm4a' : 'webm';
+        const file = new File([blob], `voice-reading.${ext}`, { type });
+        onRecorded?.(file);
+      };
+
+      recRef.current = rec;
+      rec.start(250);
+      setRecording(true);
+      setSecs(0);
+      timerRef.current = setInterval(() => setSecs((s) => s + 1), 1000);
+    } catch (e) {
+      alert(e.message || 'Could not access microphone.');
+    }
+  };
+
+  const stop = (cancel = false) => {
+    cancelRef.current = cancel;
+    if (recRef.current && recRef.current.state !== 'inactive') {
+      recRef.current.stop();
+    }
+  };
+
+  const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+  if (recording) {
+    return (
+      <div className="ad-row">
+        <button type="button" className="inline-mic-btn listening" onClick={() => stop(false)}>
+          ⏹ Stop & Attach ({fmt(secs)})
+        </button>
+        <button type="button" className="ad-btn" onClick={() => stop(true)}>
+          Cancel
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <button type="button" className="ad-voice-btn" style={{ marginLeft: 0 }} disabled={busy} onClick={start}>
+      {busy ? 'Encrypting & saving…' : '🎙️ Record my voice'}
+    </button>
+  );
+}
+
 /** In the editor, every letter keeps its words in `_plain` (decrypted when needed). */
 const toDraft = (l) =>
   l.locked
@@ -658,18 +746,30 @@ function LetterEditor({ d, setD, token, onDelete }) {
         onSelect={(song) => setP({ song })}
       />
 
-      <h4>Voice note</h4>
+      <h4>Voice reading (hear me read this letter)</h4>
       {P.voice?.src ? (
         <div className="ad-row">
           <PrivatePreview item={P.voice} kind="audio" />
-          <button className="ad-icon danger" onClick={() => setP({ voice: null })} title="Remove the voice note">
+          <button className="ad-icon danger" onClick={() => setP({ voice: null })} title="Remove the voice reading">
             ✕
           </button>
         </div>
       ) : (
-        <div className="ad-row">
+        <div className="ad-row wrap">
+          <RecordVoiceButton
+            busy={busy === 'voice'}
+            onRecorded={async (f) => {
+              setBusy('voice');
+              try {
+                setP({ voice: await uploadPrivate(f, token) });
+              } catch (e) {
+                alert(e.message);
+              }
+              setBusy('');
+            }}
+          />
           <FileButton
-            label="Add a voice note (m4a, mp3…)"
+            label="Or upload audio (m4a, mp3…)"
             accept="audio/*"
             busy={busy === 'voice'}
             onFile={async (f) => {
@@ -682,7 +782,7 @@ function LetterEditor({ d, setD, token, onDelete }) {
               setBusy('');
             }}
           />
-          <span className="ad-muted">Your own voice, recorded on your phone. Encrypted like the photos.</span>
+          <span className="ad-muted">Visitors get a ▶ play button inside the letter to hear your voice. Encrypted like the photos.</span>
         </div>
       )}
 

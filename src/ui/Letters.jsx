@@ -588,7 +588,7 @@ export function Letters({ open, onClose, openAt = null, onOpened }) {
               </button>
             )}
             <p className="letter-greeting">{reading.greeting}</p>
-            {reading.voice && <VoiceNote item={reading.voice} label="Listen: a voice note for you" />}
+            {reading.voice && <VoiceNote item={reading.voice} label="Hear me read this to you" />}
             {(reading.body || []).map((p, i) => (
               <p key={i} className="letter-body">
                 {p}
