@@ -169,6 +169,7 @@ export default function App() {
       <div className="stage">
         <Canvas
           flat
+          frameloop={adminOpen ? 'never' : 'always'}
           shadows={isMobile ? false : 'soft'}
           dpr={dpr}
           camera={{ fov: 55, near: 0.1, far: 2500, position: [0, 203.5, 36] }}

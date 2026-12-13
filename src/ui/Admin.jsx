@@ -530,6 +530,7 @@ function LetterEditor({ d, setD, token, onDelete }) {
     <div className="ad-letter">
       <LetterMeta d={d} setD={setD} onDelete={onDelete} />
       <InlineVoiceBar
+        key={d.id}
         letterId={d.id}
         recipient={d.to || ''}
         greeting={P.greeting || ''}
@@ -786,10 +787,7 @@ function Letters({ drafts, setDrafts, token }) {
             token={token}
             setD={(v) =>
               setDrafts((prev) =>
-                prev.map((x) => {
-                  const next = typeof v === 'function' ? v(x) : v;
-                  return x.id === next.id ? next : x;
-                })
+                prev.map((x) => (x.id === cur.id ? (typeof v === 'function' ? v(x) : v) : x))
               )
             }
             onDelete={() => {
@@ -957,9 +955,21 @@ export function Admin({ open, onClose }) {
   const { cropFiles, CropperElement } = useImageCropper();
   const [token, setTok] = useState(getToken);
   const [tab, setTab] = useState('chapters');
-  const [story, setStory] = useState(() => clone(content.story));
-  const [drafts, setDrafts] = useState(() => content.letters.map(toDraft));
+  const [story, setStoryRaw] = useState(() => clone(content.story));
+  const [drafts, setDraftsRaw] = useState(() => content.letters.map(toDraft));
+  const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState('');
+
+  const setStory = React.useCallback((next) => {
+    setStoryRaw(next);
+    setDirty(true);
+  }, []);
+
+  const setDrafts = React.useCallback((next) => {
+    setDraftsRaw(next);
+    setDirty(true);
+  }, []);
+
   const [autoSave, setAutoSave] = useState(() => {
     try {
       return localStorage.getItem(AUTOSAVE_PREF_KEY) !== 'false';
@@ -978,10 +988,6 @@ export function Admin({ open, onClose }) {
     }
   });
 
-  const [savedSnapshot, setSavedSnapshot] = useState(() => JSON.stringify([content.story, content.letters.map(toDraft)]));
-  const currentSnapshot = JSON.stringify([story, drafts]);
-  const dirty = currentSnapshot !== savedSnapshot;
-
   // a sign-in that has expired: back to the password screen; edits in progress are kept
   useEffect(() => {
     const expired = () => {
@@ -992,14 +998,17 @@ export function Admin({ open, onClose }) {
     return () => window.removeEventListener('sb-admin-expired', expired);
   }, []);
 
-  // Instant localStorage backup whenever dirty edits occur
+  // Debounced localStorage backup (never blocks typing)
   useEffect(() => {
     if (!open || !dirty) return;
-    try {
-      localStorage.setItem(ADMIN_BACKUP_KEY, JSON.stringify({ story, drafts, at: Date.now() }));
-    } catch {
-      /* storage quota full */
-    }
+    const t = setTimeout(() => {
+      try {
+        localStorage.setItem(ADMIN_BACKUP_KEY, JSON.stringify({ story, drafts, at: Date.now() }));
+      } catch {
+        /* storage quota full */
+      }
+    }, 1500);
+    return () => clearTimeout(t);
   }, [open, dirty, story, drafts]);
 
   const buildPayload = async (curStory, curDrafts) => {
@@ -1032,7 +1041,7 @@ export function Admin({ open, onClose }) {
       try {
         const payload = await buildPayload(story, drafts);
         await api('save', payload, token);
-        setSavedSnapshot(JSON.stringify([story, drafts]));
+        setDirty(false);
         setNeedsReload(true);
         setPendingBackup(null);
         try {
@@ -1088,7 +1097,7 @@ export function Admin({ open, onClose }) {
     try {
       const payload = await buildPayload(story, drafts);
       await api('save', payload, token);
-      setSavedSnapshot(JSON.stringify([story, drafts]));
+      setDirty(false);
       setPendingBackup(null);
       try {
         localStorage.removeItem(ADMIN_BACKUP_KEY);
